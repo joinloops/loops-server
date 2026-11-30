@@ -51,7 +51,7 @@
         "mediabunny": "^1.66.0",
         "pica": "^10.0.3",
         "pinia": "^4.1.0",
-        "postcss": "^8.5.31",
+        "postcss": "^8.5.34",
         "sass": "^1.108.2",
         "tailwindcss": "^4.3.5",
         "video.js": "^8.24.2",
