@@ -30,7 +30,7 @@ class UpdateHandler extends BaseHandler
 
             $result = match ($object['type']) {
                 'Note', 'Article', 'Video', 'Image' => $this->handleStatusUpdate($activity, $actor, $object),
-                'Person' => $this->handleProfileUpdate($activity, $actor, $object),
+                'Person', 'Service' => $this->handleProfileUpdate($activity, $actor, $object),
                 default => $this->handleGenericUpdate($activity, $actor, $object)
             };
 

@@ -114,15 +114,15 @@ class VerifyUserHttpSignature
             return $this->unauthorized('Unable to fetch public key');
         }
 
-        if (($actorData['type'] ?? null) !== 'Person') {
+        if (! in_array($actorData['type'] ?? null, ['Person', 'Service'], true)) {
             if (config('logging.dev_log')) {
-                Log::warning('Rejected non-Person actor for user inbox', [
+                Log::warning('Rejected non-Person/Service actor for user inbox', [
                     'actor' => $actorUrl,
                     'type' => $actorData['type'] ?? 'unknown',
                 ]);
             }
 
-            return $this->unauthorized('User inboxes only accept Person actors');
+            return $this->unauthorized('User inboxes only accept Person or Service actors');
         }
 
         $publicKey = $actorData['publicKey']['publicKeyPem'];

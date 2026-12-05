@@ -318,6 +318,18 @@ class SearchController extends Controller
         ]);
     }
 
+    /**
+     * Empty result set for a remote lookup that found nothing. Keeps the
+     * usual data envelope (clients read data.users etc) and adds the error.
+     */
+    protected function remoteAccountNotFoundResponse(Request $request)
+    {
+        return response()->json(array_merge(
+            $this->defaultResponse($request, 10)->getData(true),
+            ['error' => 'No remote account found']
+        ));
+    }
+
     public function getUsers(SearchRequest $request)
     {
         $q = $request->input('q');
@@ -431,7 +443,9 @@ class SearchController extends Controller
 
     protected function isRemoteQuery(string $query): bool
     {
-        if (preg_match('/^@?[a-zA-Z0-9_-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/', $query)) {
+        // Local-parts may contain dots, eg Bridgy Fed actors like
+        // bsky.brid.gy@bsky.brid.gy or alice.bsky.social@bsky.brid.gy
+        if (preg_match('/^@?[a-zA-Z0-9_.-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/', $query)) {
             return true;
         }
 
@@ -674,8 +688,18 @@ class SearchController extends Controller
         $isWebfinger = (bool) preg_match('/^@[\w.-]+@(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}$/i', $query);
 
         if ($isWebfinger) {
-            $res = app(WebfingerService::class)->lookup($query);
-            if ($res) {
+            try {
+                $res = app(WebfingerService::class)->lookup($query);
+            } catch (\Exception $e) {
+                Log::warning('Remote webfinger lookup failed', [
+                    'query' => $query,
+                    'error' => $e->getMessage(),
+                ]);
+
+                $res = null;
+            }
+
+            if ($res && ! $this->isBlocked($res->id, $currentUserId)) {
                 return response()->json([
                     'data' => [
                         'hashtags' => [],
@@ -697,6 +721,10 @@ class SearchController extends Controller
                     ],
                 ]);
             }
+
+            // Don't fall through: it would repeat the same webfinger lookup,
+            // and 422 on handles the generic remote query regex rejects.
+            return $this->remoteAccountNotFoundResponse($request);
         }
 
         if (app(SanitizeService::class)->isLocalObject($query)) {
@@ -772,11 +800,7 @@ class SearchController extends Controller
             $profile = $this->searchRemote($cleanQuery, $currentUserId);
 
             if (! $profile) {
-                return response()->json([
-                    'type' => null,
-                    'data' => null,
-                    'error' => 'No remote account found',
-                ]);
+                return $this->remoteAccountNotFoundResponse($request);
             }
 
             return response()->json([
@@ -1012,7 +1036,7 @@ class SearchController extends Controller
             $type = $response['type'] ?? null;
 
             return match ($type) {
-                'Person' => $this->handleRemoteActor($request, $response, $url, $currentUserId),
+                'Person', 'Service' => $this->handleRemoteActor($request, $response, $url, $currentUserId),
                 'FeaturedCollection' => $this->handleRemoteFeaturedCollection($request, $response, $url),
                 'Note' => $this->handleRemoteNote($request, $response, $url, $currentUserId),
                 default => null,

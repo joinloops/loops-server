@@ -247,7 +247,7 @@ class ProcessInboxActivityWithVerification implements ShouldQueue
     protected function updateOrCreateActor(string $actorUrl, array $actorData): Profile|InstanceActor|null
     {
         return match ($actorData['type']) {
-            'Person' => $this->updateOrCreateActorProfile($actorUrl, $actorData),
+            'Person', 'Service' => $this->updateOrCreateActorProfile($actorUrl, $actorData),
             'Application' => $this->updateOrCreateActorApplication($actorUrl, $actorData),
             default => null,
         };

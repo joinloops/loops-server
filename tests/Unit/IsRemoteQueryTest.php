@@ -41,6 +41,17 @@ class IsRemoteQueryTest extends TestCase
         $this->assertTrue($this->isRemoteQuery('x-x@example.com'));
     }
 
+    public function test_recognises_dotted_usernames(): void
+    {
+        // Regression: Bridgy Fed actors use dots in the local-part, both its bot
+        // accounts and bridged Bluesky users. These used to return false, which
+        // made remote search 422 with "Invalid query format".
+        $this->assertTrue($this->isRemoteQuery('bsky.brid.gy@bsky.brid.gy'));
+        $this->assertTrue($this->isRemoteQuery('@bsky.brid.gy@bsky.brid.gy'));
+        $this->assertTrue($this->isRemoteQuery('alice.bsky.social@bsky.brid.gy'));
+        $this->assertTrue($this->isRemoteQuery('first.last@example.com'));
+    }
+
     public function test_recognises_urls(): void
     {
         $this->assertTrue($this->isRemoteQuery('https://divine.video/ap/users/mtv'));

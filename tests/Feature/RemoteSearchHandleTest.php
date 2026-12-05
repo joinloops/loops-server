@@ -53,6 +53,40 @@ class RemoteSearchHandleTest extends TestCase
         $response->assertJsonPath('error', 'No remote account found');
     }
 
+    public function test_dotted_bare_handle_is_accepted(): void
+    {
+        $this->mock(WebfingerService::class, function ($mock) {
+            $mock->shouldReceive('findOrCreateRemoteActor')->andReturnNull();
+        });
+
+        $response = $this->actingAs($this->actingUser())
+            ->postJson('/api/v1/search/remote', ['q' => 'alice.bsky.social@bsky.brid.gy']);
+
+        // Before the fix this returned 422 "Invalid query format".
+        $response->assertStatus(200);
+        $response->assertJsonPath('error', 'No remote account found');
+        $response->assertJsonPath('data.users', []);
+    }
+
+    public function test_unresolvable_prefixed_handle_returns_empty_results_not_422(): void
+    {
+        // Regression: @bsky.brid.gy@bsky.brid.gy (Bridgy Fed bot) passed the
+        // webfinger regex, and when that lookup found nothing it fell through
+        // to the stricter generic regex and 422'd with "Invalid query format".
+        $this->mock(WebfingerService::class, function ($mock) {
+            $mock->shouldReceive('lookup')->once()->andReturnNull();
+            $mock->shouldNotReceive('findOrCreateRemoteActor');
+        });
+
+        $response = $this->actingAs($this->actingUser())
+            ->postJson('/api/v1/search/remote', ['q' => '@bsky.brid.gy@bsky.brid.gy']);
+
+        $response->assertStatus(200);
+        $response->assertJsonPath('error', 'No remote account found');
+        $response->assertJsonPath('data.users', []);
+        $response->assertJsonPath('data.videos', []);
+    }
+
     public function test_non_https_url_is_still_rejected_as_invalid_url(): void
     {
         // SSRF protection must be preserved: a real URL that fails the sanitiser

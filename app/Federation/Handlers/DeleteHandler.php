@@ -34,7 +34,7 @@ class DeleteHandler extends BaseHandler
 
             if (is_array($activity['object']) && isset($activity['object']['type'])) {
                 $result = match (data_get($activity, 'object.type')) {
-                    'Person' => $this->handleProfileDelete($activity, $actor, $objectUrl),
+                    'Person', 'Service' => $this->handleProfileDelete($activity, $actor, $objectUrl),
                     'Tombstone' => $this->handleTombstoneDelete($activity, $actor, $objectUrl),
                     'FeatureAuthorization' => $this->handleFeatureAuthorizationDelete($activity, $actor, $objectUrl),
                     'CoauthorAuthorization' => $this->handleCoauthorAuthorizationDelete($activity, $actor, $objectUrl),

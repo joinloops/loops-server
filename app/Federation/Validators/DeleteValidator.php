@@ -26,7 +26,7 @@ class DeleteValidator extends BaseValidator
         }
 
         if (is_array($activity['object']) && isset($activity['object']['type'])) {
-            $allowedTypes = ['Person', 'Tombstone', 'FeatureAuthorization', 'CoauthorAuthorization'];
+            $allowedTypes = ['Person', 'Service', 'Tombstone', 'FeatureAuthorization', 'CoauthorAuthorization'];
             if (! in_array($activity['object']['type'], $allowedTypes)) {
                 throw new \Exception("Delete activity 'object' has an invalid embedded type: '{$activity['object']['type']}'.");
             }

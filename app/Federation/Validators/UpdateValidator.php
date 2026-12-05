@@ -49,7 +49,7 @@ class UpdateValidator extends BaseValidator
 
         match ($object['type']) {
             'Note', 'Article', 'Video', 'Image' => $this->validateStatusUpdate($activity, $object),
-            'Person' => $this->validateProfileUpdate($activity, $object),
+            'Person', 'Service' => $this->validateProfileUpdate($activity, $object),
             default => $this->validateGenericUpdate($activity, $object)
         };
     }
