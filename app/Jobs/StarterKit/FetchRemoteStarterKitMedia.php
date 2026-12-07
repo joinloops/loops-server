@@ -3,6 +3,7 @@
 namespace App\Jobs\StarterKit;
 
 use App\Models\StarterKit;
+use App\Services\SanitizeService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -71,13 +72,13 @@ class FetchRemoteStarterKitMedia implements ShouldQueue
     {
         $url = $kit->{"remote_{$type}_url"};
 
-        if (! $url) {
+        if (! $url || ! app(SanitizeService::class)->url($url, true)) {
             return;
         }
 
         try {
             $response = Http::timeout(10)
-                ->withOptions(['stream' => true])
+                ->withOptions(['stream' => true, 'allow_redirects' => false])
                 ->get($url);
 
             if (! $response->successful()) {

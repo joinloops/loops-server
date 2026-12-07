@@ -57,8 +57,12 @@ class RemoteAvatarService
 
     protected function processAvatar(Profile $profile, ProfileAvatar $profileAvatar, string $remoteUrl): ProfileAvatar
     {
+        if (! app(SanitizeService::class)->url($remoteUrl, true)) {
+            throw new \Exception('Avatar URL is not allowed');
+        }
+
         $response = Http::timeout(self::TIMEOUT)
-            ->withOptions(['verify' => true])
+            ->withOptions(['verify' => true, 'allow_redirects' => false])
             ->get($remoteUrl);
 
         if (! $response->successful()) {
