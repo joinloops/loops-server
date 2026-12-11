@@ -86,7 +86,7 @@
                         <div class="text-sm">
                             <div class="font-semibold text-white">Connected</div>
                             <div class="text-xs text-pink-100">
-                                {{ formatNumber(officialRelay.total_received) }} videos recieved
+                                {{ formatNumber(officialRelay.total_received) }} videos received
                             </div>
                         </div>
                     </div>
