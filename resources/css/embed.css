@@ -57,6 +57,7 @@ body {
 .embed-player {
     position: relative;
     width: 100%;
+    aspect-ratio: 9 / 16;
     background: var(--loops-bg);
     overflow: hidden;
     border-top-left-radius: var(--loops-radius);
@@ -71,10 +72,6 @@ body {
     background: #000;
     display: block;
     cursor: pointer;
-}
-
-.embed-player.is-pristine {
-    aspect-ratio: 9 / 16;
 }
 
 .progress-bar {
@@ -460,6 +457,7 @@ body {
 .embed-player:fullscreen {
     width: 100vw;
     height: 100vh;
+    aspect-ratio: auto;
 }
 .embed-player:fullscreen video {
     object-fit: contain;
