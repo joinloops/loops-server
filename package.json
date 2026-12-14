@@ -42,7 +42,7 @@
         "echarts": "^6.1.0",
         "emoji-mart-vue-fast": "^15.0.3",
         "feather-icons": "^4.29.2",
-        "form-data": ">=4.0.6",
+        "form-data": ">=4.0.7",
         "fs-extra": "^11.4.1",
         "highlight.js": "^11.12.0",
         "laravel-vite-plugin": "^2.1",
