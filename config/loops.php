@@ -7,6 +7,10 @@ return [
         'max_remote_coauthors' => (int) env('LOOPS_COLLABS_MAX_REMOTE', 3),
     ],
 
+    'comment_video_replies' => [
+        'enabled' => (bool) env('LOOPS_COMMENT_VIDEO_REPLIES_ENABLED', true),
+    ],
+
     'migration' => [
         'manifest_page_size' => (int) env('LOOPS_MIGRATION_MANIFEST_PAGE_SIZE', 25),
         'map_page_size' => (int) env('LOOPS_MIGRATION_MAP_PAGE_SIZE', 200),

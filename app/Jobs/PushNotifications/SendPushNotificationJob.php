@@ -103,6 +103,11 @@ class SendPushNotificationJob implements ShouldBeUnique, ShouldQueue
         static::dispatch('newDuet', [$profileId, $videoId, $actorId, $duetVideoId]);
     }
 
+    public static function dispatch_newCommentVideoReply(int $profileId, int $videoId, int $actorId, int $commentId): void
+    {
+        static::dispatch('newCommentVideoReply', [$profileId, $videoId, $actorId, $commentId]);
+    }
+
     public static function dispatch_videoProcessed(int $profileId, int $videoId): void
     {
         static::dispatch('videoProcessed', [$profileId, $videoId]);

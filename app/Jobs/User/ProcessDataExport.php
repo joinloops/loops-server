@@ -11,7 +11,6 @@ use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Storage;
 use ZipArchive;
 
 class ProcessDataExport implements ShouldQueue
@@ -56,10 +55,6 @@ class ProcessDataExport implements ShouldQueue
 
             $zip->addFile($jsonFile, 'data.json');
 
-            if (in_array($this->export->type, ['complete', 'videos'])) {
-                $this->addVideoFilesToZip($zip, $user, $tempDir);
-            }
-
             $zip->close();
 
             $this->cleanupTempFiles($tempDir);
@@ -85,25 +80,6 @@ class ProcessDataExport implements ShouldQueue
                 Log::error("Data export failed for export ID {$this->export->id}: ".$e->getMessage());
             }
             throw $e;
-        }
-    }
-
-    private function addVideoFilesToZip(ZipArchive $zip, $user, string $tempDir): void
-    {
-        $videos = $user->videos()->get();
-
-        foreach ($videos as $video) {
-            if ($video->file_path && Storage::disk('s3')->exists($video->file_path)) {
-                $videoPath = Storage::disk('s3')->path($video->file_path);
-                $videoName = "videos/{$video->id}_".basename($video->file_path);
-                $zip->addFile($videoPath, $videoName);
-            }
-
-            if ($video->thumbnail_path && Storage::disk('s3')->exists($video->thumbnail_path)) {
-                $thumbnailPath = Storage::disk('s3')->path($video->thumbnail_path);
-                $thumbnailName = "thumbnails/{$video->id}_".basename($video->thumbnail_path);
-                $zip->addFile($thumbnailPath, $thumbnailName);
-            }
         }
     }
 

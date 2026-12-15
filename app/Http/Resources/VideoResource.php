@@ -6,6 +6,7 @@ use App\Models\Hashtag;
 use App\Models\Video;
 use App\Services\AccountService;
 use App\Services\CollabService;
+use App\Services\CommentVideoReplyService;
 use App\Services\LikeService;
 use App\Services\VideoService;
 use Illuminate\Http\Request;
@@ -86,6 +87,7 @@ class VideoResource extends JsonResource
                 'contains_ai' => $this->contains_ai,
                 'contains_ad' => $this->contains_ad,
             ],
+            'reply_to' => app(CommentVideoReplyService::class)->presentForVideo($this->id),
             'created_at' => $this->created_at->format('c'),
         ];
 

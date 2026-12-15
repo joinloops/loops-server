@@ -109,6 +109,8 @@ class VideoScheduleService
             'publish_failure_reason' => null,
         ])->save();
 
+        app(CommentVideoReplyService::class)->published($video);
+
         $this->federate($video->refresh());
 
         return true;

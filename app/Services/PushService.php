@@ -124,6 +124,15 @@ class PushService
         ]);
     }
 
+    public function newCommentVideoReply(int $profileId, int $videoId, int $actorId, int $commentId): bool
+    {
+        $actor = $this->resolveUsername($actorId);
+
+        return $this->send($profileId, "{$actor} replied to your comment with a video", [
+            'url' => '/private/profile/feed/'.$videoId.'?profileId='.$actorId,
+        ]);
+    }
+
     public function videoProcessed(int $profileId, int $videoId): bool
     {
         return $this->send($profileId, 'Your video has been published!', [

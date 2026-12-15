@@ -79,6 +79,10 @@ class StoreVideoRequest extends FormRequest
             'contains_ad' => 'nullable|boolean',
             'scheduled_at' => 'sometimes|nullable|date',
             'coauthor_id' => ['sometimes', 'nullable', 'string', 'regex:/^\d{1,20}$/'],
+            'reply_comment_id' => ['sometimes', 'nullable', 'string', 'regex:/^\d{1,20}$/'],
+            'reply_sticker_x' => 'sometimes|nullable|numeric|between:0,1',
+            'reply_sticker_y' => 'sometimes|nullable|numeric|between:0,1',
+            'reply_sticker_scale' => 'sometimes|nullable|numeric|between:0.5,2',
             'lang' => [
                 'sometimes',
                 'string',

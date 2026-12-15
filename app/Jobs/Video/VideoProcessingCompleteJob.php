@@ -4,6 +4,7 @@ namespace App\Jobs\Video;
 
 use App\Jobs\PushNotifications\SendPushNotificationJob;
 use App\Services\CollabService;
+use App\Services\CommentVideoReplyService;
 use App\Services\ConfigService;
 use App\Services\FederationDispatcher;
 use App\Services\VideoService;
@@ -78,6 +79,10 @@ class VideoProcessingCompleteJob implements ShouldQueue
                 DB::table('videos')->where('id', $video->id)->where('status', '!=', 2)->update(['status' => 2]);
                 $video = $video->fresh();
                 VideoService::deleteMediaData($video->id);
+            }
+
+            if ($video->isLive()) {
+                app(CommentVideoReplyService::class)->published($video);
             }
 
             $config = app(ConfigService::class);

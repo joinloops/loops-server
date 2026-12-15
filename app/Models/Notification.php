@@ -102,6 +102,8 @@ class Notification extends Model
 
     public const DUET_YOUR_VIDEO = 31;
 
+    public const COMMENT_VIDEO_REPLY = 32;
+
     public const KIT_AWAIT_APPROVAL = 40;
 
     public const KIT_ACCOUNT_APPROVED = 43;
@@ -150,7 +152,7 @@ class Notification extends Model
 
     public static function allTypes()
     {
-        return [11, 15, 16, 18, 21, 22, 23, 26, 27, 28, 31, 60, 61, 62, 63, 64];
+        return [11, 15, 16, 18, 21, 22, 23, 26, 27, 28, 31, 32, 60, 61, 62, 63, 64];
     }
 
     public static function videoLikeTypes()
@@ -165,7 +167,7 @@ class Notification extends Model
 
     public static function commentsTypes()
     {
-        return [15, 16, 18];
+        return [15, 16, 18, 32];
     }
 
     public static function commentLikeTypes()
@@ -180,7 +182,7 @@ class Notification extends Model
 
     public static function activityTypes()
     {
-        return [15, 16, 18, 21, 22, 23, 26, 27, 28, 31, 60, 61, 62, 63, 64];
+        return [15, 16, 18, 21, 22, 23, 26, 27, 28, 31, 32, 60, 61, 62, 63, 64];
     }
 
     public static function collabTypes()

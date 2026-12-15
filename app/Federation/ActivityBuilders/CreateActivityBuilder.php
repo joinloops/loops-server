@@ -4,6 +4,7 @@ namespace App\Federation\ActivityBuilders;
 
 use App\Federation\Audience;
 use App\Federation\Coauthors;
+use App\Federation\CommentVideoReplies;
 use App\Models\Comment;
 use App\Models\CommentReply;
 use App\Models\Profile;
@@ -65,7 +66,15 @@ class CreateActivityBuilder
     {
         $context = app(ActivityPubContext::class)->forVideo($video);
 
-        return array_key_exists('coauthors', $object) ? Coauthors::extendContext($context) : $context;
+        if (array_key_exists('coauthors', $object)) {
+            $context = Coauthors::extendContext($context);
+        }
+
+        if (array_key_exists('commentReply', $object)) {
+            $context = CommentVideoReplies::extendContext($context);
+        }
+
+        return $context;
     }
 
     /**
@@ -187,7 +196,9 @@ class CreateActivityBuilder
         $videoObject['to'] = $audience['to'];
         $videoObject['cc'] = $audience['cc'];
 
-        return Coauthors::applyToNote($videoObject, $video);
+        $videoObject = Coauthors::applyToNote($videoObject, $video);
+
+        return CommentVideoReplies::applyToNote($videoObject, $video);
     }
 
     /**

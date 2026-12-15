@@ -5,6 +5,7 @@ namespace App\Observers;
 use App\Models\Comment;
 use App\Models\Notification;
 use App\Services\ActivityPubCacheService;
+use App\Services\CommentVideoReplyService;
 use App\Services\NotificationService;
 use Illuminate\Contracts\Events\ShouldHandleEventsAfterCommit;
 
@@ -39,6 +40,10 @@ class CommentObserver implements ShouldHandleEventsAfterCommit
     public function updated(Comment $comment): void
     {
         $this->apCache->forget($this->apCache->commentKey($comment->id));
+
+        if ($comment->wasChanged(['status', 'is_hidden', 'deleted_at'])) {
+            app(CommentVideoReplyService::class)->syncComment($comment);
+        }
     }
 
     /**
@@ -59,6 +64,8 @@ class CommentObserver implements ShouldHandleEventsAfterCommit
             ->whereProfileId($comment->profile_id)
             ->whereCommentId($comment->id)
             ->delete();
+
+        app(CommentVideoReplyService::class)->commentsRemoved([$comment->id]);
 
         $this->apCache->forget($this->apCache->commentKey($comment->id));
     }
@@ -89,6 +96,8 @@ class CommentObserver implements ShouldHandleEventsAfterCommit
             ->whereProfileId($comment->profile_id)
             ->whereCommentId($comment->id)
             ->delete();
+
+        app(CommentVideoReplyService::class)->commentsRemoved([$comment->id]);
 
         $this->apCache->forget($this->apCache->commentKey($comment->id));
     }

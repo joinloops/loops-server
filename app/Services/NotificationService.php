@@ -234,6 +234,24 @@ class NotificationService
         ]);
     }
 
+    public static function newCommentVideoReply($pid, $uid, $vid, $cid)
+    {
+        if ((string) $pid === (string) $uid) {
+            return;
+        }
+
+        $res = Notification::updateOrCreate([
+            'type' => Notification::COMMENT_VIDEO_REPLY,
+            'user_id' => $uid,
+            'profile_id' => $pid,
+            'video_id' => $vid,
+            'comment_id' => $cid,
+        ]);
+        self::clearUnreadCount($uid);
+
+        return $res;
+    }
+
     public static function deleteVideoComment($pid, $uid, $vid, $cid)
     {
         $res = Notification::where([

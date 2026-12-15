@@ -376,6 +376,10 @@ class CollabService
         VideoService::deleteMediaData($video->id);
         AccountService::del($video->profile_id);
 
+        if ($flipped) {
+            app(CommentVideoReplyService::class)->published($video);
+        }
+
         $config = app(ConfigService::class);
 
         if ($config->federation() && ! $video->federated_at) {

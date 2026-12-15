@@ -41,6 +41,7 @@ class NotificationResource extends JsonResource
             Notification::VIDEO_COMMENT_SHARE => $this->newVideoCommentShare(),
             Notification::VIDEO_REPLY_SHARE => $this->newVideoCommentReplyShare(),
             Notification::DUET_YOUR_VIDEO => $this->newVideoDuet(),
+            Notification::COMMENT_VIDEO_REPLY => $this->newCommentVideoReply(),
             Notification::NEW_COMMENT_REPLY => $this->newCommentReply(),
             Notification::SYSTEM_MESSAGE_INFO => $this->systemMessageInfo(),
             Notification::SYSTEM_MESSAGE_FEATURE => $this->systemMessageInfo(),
@@ -274,6 +275,27 @@ class NotificationResource extends JsonResource
             'video_id' => (string) $this->video_id,
             'video_thumbnail' => $thumb,
             'url' => $link,
+            'read_at' => $this->read_at,
+            'created_at' => $this->created_at,
+        ];
+    }
+
+    protected function newCommentVideoReply()
+    {
+        $video = VideoService::getMediaData($this->video_id);
+        $thumb = data_get($video, 'media.thumbnail', null);
+        $videoPid = data_get($video, 'account.id', null);
+        $vhid = HashidService::encode($this->video_id);
+
+        return [
+            'id' => (string) $this->id,
+            'type' => 'comment.videoReply',
+            'actor' => AccountService::get($this->profile_id, false) ?: $this->unavailableAccount(),
+            'video_pid' => $videoPid,
+            'video_id' => (string) $this->video_id,
+            'comment_id' => (string) $this->comment_id,
+            'video_thumbnail' => $thumb,
+            'url' => '/v/'.$vhid,
             'read_at' => $this->read_at,
             'created_at' => $this->created_at,
         ];

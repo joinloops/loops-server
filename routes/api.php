@@ -17,6 +17,7 @@ use App\Http\Controllers\Api\AdminMigrationController;
 use App\Http\Controllers\Api\AdminUsernameController;
 use App\Http\Controllers\Api\AppController;
 use App\Http\Controllers\Api\CollabController;
+use App\Http\Controllers\Api\CommentVideoReplyController;
 use App\Http\Controllers\Api\ConversationLookupController;
 use App\Http\Controllers\Api\DmConversationController;
 use App\Http\Controllers\Api\DmGroupController;
@@ -450,6 +451,7 @@ Route::prefix('api')->group(function () {
     Route::post('/v1/video/repost/{id}', [VideoController::class, 'repost'])->middleware('auth:web,api');
     Route::post('/v1/video/unrepost/{id}', [VideoController::class, 'unrepost'])->middleware('auth:web,api');
     Route::get('/v1/video/comments/{videoId}/comment/{commentId}', [WebPublicController::class, 'getCommentById'])->middleware('throttle:api');
+    Route::get('/v1/video/comments/{videoId}/comment/{commentId}/video-replies', [CommentVideoReplyController::class, 'index'])->middleware([OptionalAuth::class, 'throttle:api']);
     Route::get('/v1/video/comments/{videoId}/reply/{replyId}', [WebPublicController::class, 'getReplyById'])->middleware('throttle:api');
 
     // Videos

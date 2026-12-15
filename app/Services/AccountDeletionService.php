@@ -456,6 +456,8 @@ class AccountDeletionService
                 app(CollabService::class)->purgeForVideoIds($videoIds);
             });
 
+            app(CommentVideoReplyService::class)->purgeForVideoIds($videoIds);
+
             foreach ($videoIds as $videoId) {
                 VideoService::deleteMediaData($videoId);
                 $this->safely(fn () => app(LikeService::class)->clearVideoCache((string) $videoId));
@@ -569,6 +571,8 @@ class AccountDeletionService
                     DB::table('comments')->whereIn('id', $deleteIds)->delete();
                 }
             });
+
+            app(CommentVideoReplyService::class)->commentsRemoved($touched);
 
             foreach ($touched as $commentId) {
                 $this->safely(fn () => app(LikeService::class)->clearCommentCache((string) $commentId));

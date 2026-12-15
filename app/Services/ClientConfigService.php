@@ -282,6 +282,7 @@ class ClientConfigService
             'comments' => [
                 'max_length' => StoreCommentRequest::COMMENT_MAX_LENGTH,
                 'gif_replies' => filled(config('klipy.api_key')),
+                'video_replies' => app(CommentVideoReplyService::class)->enabled(),
             ],
             'profile_links' => [
                 'baseline_max_count' => LinkLimitService::baselineLimit(),

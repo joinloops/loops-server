@@ -7,6 +7,7 @@ use App\Models\Video;
 use App\Services\AccountService;
 use App\Services\AtomFeedService;
 use App\Services\CollabService;
+use App\Services\CommentVideoReplyService;
 use App\Services\StudioService;
 use App\Services\VideoService;
 
@@ -33,6 +34,10 @@ class VideoObserver
         if ($video->isDirty('status')) {
             VideoService::deleteMediaData($video->id);
         }
+
+        if ($video->wasChanged('status')) {
+            app(CommentVideoReplyService::class)->refreshForVideo($video);
+        }
     }
 
     /**
@@ -43,6 +48,7 @@ class VideoObserver
         $this->updateProfileVideoCount($video->profile_id);
         AtomFeedService::invalidate($video->profile_id);
         app(CollabService::class)->purgeForVideoIds([$video->id]);
+        app(CommentVideoReplyService::class)->purgeForVideoIds([$video->id]);
     }
 
     /**

@@ -99,6 +99,7 @@ class Comment extends Model
             'entities' => 'array',
             'likes' => 'integer',
             'replies' => 'integer',
+            'video_replies' => 'integer',
             'can_reply' => 'boolean',
             'is_pinned' => 'boolean',
             'is_edited' => 'boolean',
@@ -174,6 +175,11 @@ class Comment extends Model
         $this->media_count = $count;
         $this->has_media = $count > 0;
         $this->saveQuietly();
+    }
+
+    public function videoReplies(): HasMany
+    {
+        return $this->hasMany(VideoCommentReply::class, 'comment_id', 'id');
     }
 
     public function recalculateReplies()

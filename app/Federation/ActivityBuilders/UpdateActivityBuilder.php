@@ -4,6 +4,7 @@ namespace App\Federation\ActivityBuilders;
 
 use App\Federation\Audience;
 use App\Federation\Coauthors;
+use App\Federation\CommentVideoReplies;
 use App\Models\Comment;
 use App\Models\CommentReply;
 use App\Models\Profile;
@@ -116,11 +117,20 @@ class UpdateActivityBuilder
         $videoObject['cc'] = $audience['cc'];
 
         $videoObject = Coauthors::applyToNote($videoObject, $video, authoritative: true);
+        $videoObject = CommentVideoReplies::applyToNote($videoObject, $video);
+
+        $context = 'https://www.w3.org/ns/activitystreams';
+
+        if (array_key_exists('coauthors', $videoObject)) {
+            $context = Coauthors::extendContext($context);
+        }
+
+        if (array_key_exists('commentReply', $videoObject)) {
+            $context = CommentVideoReplies::extendContext($context);
+        }
 
         return [
-            '@context' => array_key_exists('coauthors', $videoObject)
-                ? Coauthors::extendContext('https://www.w3.org/ns/activitystreams')
-                : 'https://www.w3.org/ns/activitystreams',
+            '@context' => $context,
             'id' => $activityId,
             'type' => 'Update',
             'actor' => $actor->getActorId(),

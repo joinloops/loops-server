@@ -6,6 +6,7 @@ use App\Federation\Audience;
 use App\Models\Profile;
 use App\Models\RemoteSearchImport;
 use App\Models\Video;
+use App\Services\CommentVideoReplyService;
 use App\Services\SanitizeService;
 use App\Services\VideoService;
 use Carbon\Carbon;
@@ -139,6 +140,17 @@ class ProcessRemoteVideoJob implements ShouldBeUnique, ShouldQueue
                     array_values($this->object['coauthors']),
                     true,
                 );
+            }
+
+            if (! empty($this->object['commentReply']) && is_array($this->object['commentReply'])) {
+                try {
+                    app(CommentVideoReplyService::class)->linkRemote($video->fresh(), $profile, $this->object['commentReply']);
+                } catch (Throwable $e) {
+                    Log::warning('ProcessRemoteVideoJob: Comment video reply link failed', [
+                        'video_id' => $video->id,
+                        'error' => $e->getMessage(),
+                    ]);
+                }
             }
 
             if ($this->remoteSearchImportId) {

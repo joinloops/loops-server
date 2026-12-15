@@ -38,7 +38,7 @@ class FederationDispatcher
     public function dispatchVideoCreation(Video $video, int $chunkSize = 50): void
     {
         $actor = $video->profile;
-        $allInboxes = $this->resolveAuthorAudience($actor, $video->mentions, $chunkSize, $this->coauthorProfileIds($video));
+        $allInboxes = $this->resolveAuthorAudience($actor, $this->videoMentionTargets($video), $chunkSize, $this->coauthorProfileIds($video));
 
         if ($allInboxes->isEmpty()) {
             if (config('logging.dev_log')) {
@@ -114,7 +114,7 @@ class FederationDispatcher
         $actor = $video->profile;
         $allInboxes = $this->resolveAuthorAudience(
             $actor,
-            $video->mentions,
+            $this->videoMentionTargets($video),
             $chunkSize,
             array_merge($this->coauthorProfileIds($video), $extraAudienceIds)
         );
@@ -492,9 +492,11 @@ class FederationDispatcher
             ->dispatch();
     }
 
-    /**
-     * @return array<int, string>
-     */
+    protected function videoMentionTargets(Video $video): Collection
+    {
+        return collect($video->mentions)->concat(app(CommentVideoReplyService::class)->deliveryProfileIds($video));
+    }
+
     protected function coauthorProfileIds(Video $video): array
     {
         if (! $video->is_local) {

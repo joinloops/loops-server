@@ -27,6 +27,7 @@ use App\Models\Video;
 use App\Models\VideoBookmark;
 use App\Models\VideoHashtag;
 use App\Services\AccountService;
+use App\Services\CommentVideoReplyService;
 use App\Services\ConfigService;
 use App\Services\FeedService;
 use App\Services\FrontendService;
@@ -579,6 +580,7 @@ class WebPublicController extends Controller
         $config['app']['software'] = 'loops';
         $config['app']['version'] = app('app_version');
         $config['hasKlipy'] = (bool) ! empty(config('klipy.api_key'));
+        $config['hasCommentVideoReplies'] = app(CommentVideoReplyService::class)->enabled();
         $config['account']['max_bio_length'] = 500;
         unset($config['branding']);
 

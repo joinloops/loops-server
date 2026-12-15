@@ -231,7 +231,8 @@ import {
     ChatBubbleLeftIcon,
     ArrowPathIcon,
     BellIcon,
-    UserGroupIcon
+    UserGroupIcon,
+    VideoCameraIcon
 } from '@heroicons/vue/24/solid'
 import { useHashids } from '@/composables/useHashids'
 import { useI18n } from 'vue-i18n'
@@ -386,6 +387,12 @@ const notificationConfig = {
         icon: ArrowPathIcon,
         iconColor: 'text-white',
         bgColor: 'bg-purple-500'
+    },
+    'comment.videoReply': {
+        message: 'replied to your comment with a video',
+        icon: VideoCameraIcon,
+        iconColor: 'text-white',
+        bgColor: 'bg-green-500'
     },
     'starterKit.awaitingApproval': {
         message: 'wants to add you to the ',
@@ -584,7 +591,8 @@ const handleNotificationClick = () => {
                 'commentReply.like',
                 'comment.like',
                 'comment.share',
-                'commentReply.share'
+                'commentReply.share',
+                'comment.videoReply'
             ].includes(props.notification.type)
         ) {
             router.push(`${props.notification.url}`)
