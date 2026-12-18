@@ -67,6 +67,7 @@ use App\Services\NodeinfoCrawlerService;
 use App\Services\NotificationService;
 use App\Services\PrivateMediaTokenService;
 use App\Services\ProfanityFilterService;
+use App\Services\ProfileDeleteService;
 use App\Services\PushTokenCacheService;
 use App\Services\SanitizeService;
 use App\Services\StarterKitPendingChangeService;
@@ -238,7 +239,7 @@ class AdminController extends Controller
 
             $config = app(ConfigService::class);
 
-            if ($config->federation()) {
+            if ($video->is_local && $config->federation()) {
                 $videoId = $video->id;
                 $videoObjectUrl = $video->getObjectUrl();
                 $actor = $video->profile;
@@ -775,7 +776,32 @@ class AdminController extends Controller
             return $this->error('This account has already been deleted.', 410);
         }
 
-        if (! $profile->local || ! $profile->user_id) {
+        if (! $profile->local) {
+            if ((int) $profile->status === 8) {
+                return $this->error('This account is already being deleted.', 410);
+            }
+
+            $changes = [
+                'username' => $profile->username,
+                'domain' => $profile->domain,
+                'uri' => $profile->uri,
+                'previous_status' => $profile->getStatusDescription(),
+            ];
+
+            app(ProfileDeleteService::class)->handleRemoteProfileDelete($profile, [
+                'source' => 'admin',
+                'deleted_by' => $request->user()->id,
+            ]);
+
+            app(AdminAuditLogService::class)->logProfileAdminDelete($request->user(), $profile, $changes);
+
+            return $this->data([
+                'id' => (string) $profile->id,
+                'deleted' => true,
+            ]);
+        }
+
+        if (! $profile->user_id) {
             return $this->error('Only local accounts can be deleted.', 422);
         }
 

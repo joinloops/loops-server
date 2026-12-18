@@ -224,7 +224,7 @@
                                     </DropdownItem>
 
                                     <DropdownItem
-                                        v-if="canAdminDelete"
+                                        v-if="canAdminBan"
                                         destructive
                                         @click="showBanDeleteModal = true"
                                     >
@@ -912,12 +912,22 @@
                             Delete Account
                         </h3>
                         <p
+                            v-if="profile.local"
                             class="mt-2 text-center text-sm leading-6 text-gray-600 dark:text-gray-400"
                         >
                             Permanently delete <strong>@{{ profile.username }}</strong
                             >? This skips the 30 day grace period. Their videos, comments, messages
                             and media are removed, other servers are told to delete their copies and
                             the username is released right away. This cannot be undone.
+                        </p>
+                        <p
+                            v-else
+                            class="mt-2 text-center text-sm leading-6 text-gray-600 dark:text-gray-400"
+                        >
+                            Remove <strong>@{{ profile.username }}</strong> from this server? Their
+                            videos, comments, messages and media are purged from our storage.
+                            Nothing is sent to other servers and the account stays on its home
+                            server. This cannot be undone.
                         </p>
 
                         <p
@@ -1558,11 +1568,12 @@ const isDeleted = computed(() => profile.value?.status === 'deleted')
 
 const canAdminDelete = computed(
     () =>
-        !!profile.value?.local &&
         !profile.value?.is_admin &&
         !profile.value?.is_purged &&
         ['active', 'suspended', 'disabled'].includes(profile.value?.status)
 )
+
+const canAdminBan = computed(() => canAdminDelete.value && !!profile.value?.local)
 
 const isPendingDeletion = computed(
     () =>

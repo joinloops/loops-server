@@ -10,6 +10,7 @@ use App\Models\Video;
 use App\Models\VideoCollaboration;
 use App\Services\CollabService;
 use App\Services\DmInboundService;
+use App\Services\ProfileDeleteService;
 use App\Services\StarterKitService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -79,7 +80,7 @@ class DeleteHandler extends BaseHandler
             return true;
         }
 
-        $account->delete();
+        $this->purgeRemoteAccount($account, $activity);
 
         if (config('logging.dev_log')) {
             Log::info('Successfully handled Delete account activity', [
@@ -89,6 +90,14 @@ class DeleteHandler extends BaseHandler
         }
 
         return true;
+    }
+
+    private function purgeRemoteAccount(Profile $account, array $activity): void
+    {
+        app(ProfileDeleteService::class)->handleRemoteProfileDelete($account, [
+            'source' => 'federation',
+            'activity_id' => is_string($activity['id'] ?? null) ? $activity['id'] : null,
+        ]);
     }
 
     private function handleTombstoneDelete(array $activity, ?Profile $actor, $objectUrl)
@@ -109,7 +118,7 @@ class DeleteHandler extends BaseHandler
 
                 return true;
             }
-            $account->delete();
+            $this->purgeRemoteAccount($account, $activity);
 
             if (config('logging.dev_log')) {
                 Log::info('Successfully handled Delete account activity', [

@@ -160,6 +160,10 @@ class FederationDispatcher
      */
     public function dispatchVideoDelete(Profile $actor, $videoId, $objectUrl, $extraRecipients = null, int $visibility = Audience::VISIBILITY_PUBLIC): void
     {
+        if (! $actor->local) {
+            return;
+        }
+
         if ($visibility == Audience::VISIBILITY_LOCAL_ONLY) {
             return;
         }
@@ -291,6 +295,10 @@ class FederationDispatcher
      */
     public function dispatchCommentDelete(Profile $actor, $commentId, $objectUrl, $extraRecipients = null, int $visibility = Audience::VISIBILITY_PUBLIC): void
     {
+        if (! $actor->local) {
+            return;
+        }
+
         if ($visibility == Audience::VISIBILITY_LOCAL_ONLY) {
             return;
         }
@@ -415,6 +423,10 @@ class FederationDispatcher
      */
     public function dispatchCommentReplyDelete(Profile $actor, $commentId, $objectUrl, $extraRecipients = null, int $visibility = Audience::VISIBILITY_PUBLIC): void
     {
+        if (! $actor->local) {
+            return;
+        }
+
         if ($visibility == Audience::VISIBILITY_LOCAL_ONLY) {
             return;
         }

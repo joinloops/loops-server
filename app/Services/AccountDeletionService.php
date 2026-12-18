@@ -210,6 +210,81 @@ class AccountDeletionService
         }
     }
 
+    public function markRemoteDeleted(Profile $profile): void
+    {
+        if ($profile->local) {
+            throw new \LogicException('Local accounts must be deleted through the account deletion flow.');
+        }
+
+        DB::transaction(function () use ($profile) {
+            Profile::whereKey($profile->id)->update(['status' => 8]);
+            Video::where('profile_id', $profile->id)->whereIn('status', [2])->update(['status' => 8]);
+            Comment::where('profile_id', $profile->id)->where('status', 'active')->update(['status' => 'account_pending_deletion']);
+            CommentReply::where('profile_id', $profile->id)->where('status', 'active')->update(['status' => 'account_pending_deletion']);
+            DB::table('notifications')->where('profile_id', $profile->id)->update(['actor_state' => 8]);
+        });
+
+        $profile->status = 8;
+
+        AccountSuggestionService::removeFromAll($profile->id);
+        AccountService::del($profile->id);
+        app(ActivityPubCacheService::class)->forget(app(ActivityPubCacheService::class)->profileKey($profile->id));
+    }
+
+    public function purgeRemote(int|string $profileId, ?float $budgetSeconds = null): bool
+    {
+        $profile = Profile::find($profileId);
+
+        if (! $profile) {
+            return true;
+        }
+
+        if ($profile->local) {
+            Log::error('Remote profile purge aborted: profile is local', ['profile_id' => $profile->id]);
+
+            return true;
+        }
+
+        if ((int) $profile->status !== 8) {
+            return true;
+        }
+
+        $budget = $budgetSeconds ?? (float) config('loops.account_deletion.job_budget_seconds', 40);
+        $this->deadline = $budget > 0 ? microtime(true) + $budget : INF;
+        $this->worked = false;
+
+        $steps = [
+            'purgeCollaborations',
+            'purgeSounds',
+            'purgeVideos',
+            'purgeReplies',
+            'purgeComments',
+            'purgeLikes',
+            'purgeReposts',
+            'purgeBookmarks',
+            'purgeFollows',
+            'purgeMessages',
+            'purgeLive',
+            'purgeStarterKits',
+            'purgePlaylists',
+            'purgeNotifications',
+            'purgeProfileRows',
+            'purgeAvatar',
+        ];
+
+        foreach ($steps as $step) {
+            if (! $this->{$step}($profile)) {
+                return false;
+            }
+        }
+
+        $profile->delete();
+
+        Log::info('Remote profile purged', ['profile_id' => $profileId, 'domain' => $profile->domain]);
+
+        return true;
+    }
+
     /**
      * Purge an account whose grace period has ended.
      *
