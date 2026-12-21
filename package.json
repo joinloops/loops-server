@@ -50,7 +50,7 @@
         "md-editor-v3": "^7.1.0",
         "mediabunny": "^1.66.0",
         "pica": "^10.0.3",
-        "pinia": "^4.1.0",
+        "pinia": "^4.1.1",
         "postcss": "^8.5.31",
         "sass": "^1.108.2",
         "tailwindcss": "^4.3.5",
