@@ -865,4 +865,17 @@ class SanitizeService
 
         return null;
     }
+
+    public function isValidRemoteUsername(mixed $username): bool
+    {
+        return is_string($username)
+            && $username !== ''
+            && mb_strlen($username) <= 200
+            && ! preg_match('/[\s<>"\'&@\/\\\\]/u', $username);
+    }
+
+    public function webUrl(mixed $url): ?string
+    {
+        return is_string($url) && preg_match('/^https?:\/\//i', $url) ? $url : null;
+    }
 }

@@ -354,7 +354,7 @@ class CreateHandler extends BaseHandler
         $comment->updated_at = now();
 
         if (isset($object['url'])) {
-            $comment->remote_url = data_get($object, 'url');
+            $comment->remote_url = app(SanitizeService::class)->webUrl(data_get($object, 'url'));
         }
 
         $comment->save();
@@ -416,7 +416,7 @@ class CreateHandler extends BaseHandler
         $reply->updated_at = now();
 
         if (isset($object['url'])) {
-            $reply->remote_url = data_get($object, 'url');
+            $reply->remote_url = app(SanitizeService::class)->webUrl(data_get($object, 'url'));
         }
 
         $reply->save();

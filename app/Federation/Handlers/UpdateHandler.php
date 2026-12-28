@@ -190,7 +190,7 @@ class UpdateHandler extends BaseHandler
         $updateData = [];
 
         if (isset($object['name'])) {
-            $updateData['name'] = $object['name'];
+            $updateData['name'] = app(SanitizeService::class)->cleanPlainText($object['name']);
         }
 
         if (isset($object['summary'])) {
@@ -198,7 +198,7 @@ class UpdateHandler extends BaseHandler
         }
 
         if (isset($object['icon']['url'])) {
-            $updateData['avatar'] = $object['icon']['url'];
+            $updateData['avatar'] = app(SanitizeService::class)->url($object['icon']['url']) ?: $profile->avatar;
         }
 
         if (isset($object['image']['url'])) {
@@ -206,7 +206,7 @@ class UpdateHandler extends BaseHandler
         }
 
         if (isset($object['url'])) {
-            $updateData['remote_url'] = app(SanitizeService::class)->url($object['url']);
+            $updateData['remote_url'] = app(SanitizeService::class)->url($object['url']) ?: null;
         }
 
         if (isset($object['updated'])) {

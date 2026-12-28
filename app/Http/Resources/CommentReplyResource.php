@@ -6,6 +6,7 @@ use App\Models\CommentReply;
 use App\Models\Hashtag;
 use App\Services\AccountService;
 use App\Services\LikeService;
+use App\Services\SanitizeService;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -82,7 +83,7 @@ class CommentReplyResource extends JsonResource
             'media_count' => (int) $this->media_count,
             'media' => $this->whenLoaded('mediaAttachments', fn () => MediaAttachmentResource::collection($this->mediaAttachments)
             ),
-            'remote_url' => $this->remote_url,
+            'remote_url' => app(SanitizeService::class)->webUrl($this->remote_url),
             'tombstone' => false,
             'is_edited' => $this->is_edited,
             'is_hidden' => $this->is_hidden,

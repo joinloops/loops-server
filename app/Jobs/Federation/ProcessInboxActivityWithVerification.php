@@ -251,7 +251,9 @@ class ProcessInboxActivityWithVerification implements ShouldQueue
     protected function updateOrCreateActor(string $actorUrl, array $actorData): Profile|InstanceActor|null
     {
         return match ($actorData['type']) {
-            'Person', 'Service' => $this->updateOrCreateActorProfile($actorUrl, $actorData),
+            'Person', 'Service' => app(SanitizeService::class)->isValidRemoteUsername($actorData['preferredUsername'] ?? null)
+                ? $this->updateOrCreateActorProfile($actorUrl, $actorData)
+                : null,
             'Application' => $this->updateOrCreateActorApplication($actorUrl, $actorData),
             default => null,
         };

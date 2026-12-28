@@ -322,9 +322,15 @@ const newFollowerMessage = computed(() =>
         : t('notifications.messageTypes.newFollower')
 )
 
+const escapeHtml = (value) => {
+    const el = document.createElement('span')
+    el.textContent = value ?? ''
+    return el.innerHTML
+}
+
 const newKitMemberAdded = computed(
     () =>
-        `added <strong class="text-black dark:text-white">@${props.notification.new_member?.username}</strong> to the `
+        `added <strong class="text-black dark:text-white">@${escapeHtml(props.notification.new_member?.username)}</strong> to the `
 )
 
 const notificationConfig = {

@@ -658,6 +658,10 @@ class Profile extends Model
             return $actor;
         }
 
+        if (! app(SanitizeService::class)->isValidRemoteUsername($actorData['preferredUsername'])) {
+            return $actor;
+        }
+
         // Service covers bot accounts, eg Bridgy Fed's protocol bots
         if (! in_array($actorData['type'], ['Person', 'Service'], true)) {
             return $actor;
