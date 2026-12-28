@@ -77,7 +77,7 @@
         "flatted": ">=3.4.4",
         "follow-redirects": ">=1.16.3",
         "globals": "^17.14.0",
-        "laravel-echo": "^2.6.3",
+        "laravel-echo": "^2.6.5",
         "prettier": "^3.10.1",
         "pusher-js": "^8.6.0",
         "typescript": "^6.0.3",
