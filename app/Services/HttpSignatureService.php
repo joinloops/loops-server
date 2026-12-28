@@ -376,6 +376,10 @@ class HttpSignatureService
             throw new InvalidSignatureException('Invalid or expired Date header');
         }
 
+        if ($body !== null && $body !== '' && ! in_array('digest', $signedHeaders, true)) {
+            throw new InvalidSignatureException('Signature must cover digest');
+        }
+
         if (in_array('digest', $signedHeaders, true)) {
             if (! isset($headers['digest']) || ! $this->verifyDigest($headers['digest'][0], $body ?? '')) {
                 throw new InvalidSignatureException('Invalid Digest');

@@ -82,6 +82,10 @@ class ProcessInboxActivityWithVerification implements ShouldQueue
 
             $verifiedActor = $verificationResult['actor'];
 
+            if (! $this->isSignedByActor($verifiedActor)) {
+                return;
+            }
+
             if (($this->activity['type'] ?? null) === 'Delete') {
                 if (! $this->validateDeleteOrigin($verifiedActor)) {
                     return;
@@ -221,9 +225,9 @@ class ProcessInboxActivityWithVerification implements ShouldQueue
             return ['valid' => false, 'reason' => 'Signature verification failed with fresh key'];
         }
 
-        $actor = $this->updateOrCreateActor($actorUrl, $actorData);
+        $actor = $this->updateOrCreateActor($canonicalActorUrl, $actorData);
 
-        return ['valid' => true, 'actor' => $actor ?? (object) ['uri' => $actorUrl, 'domain' => $originDomain]];
+        return ['valid' => true, 'actor' => $actor ?? (object) ['uri' => $canonicalActorUrl, 'domain' => $originDomain]];
     }
 
     protected function fetchActorData(string $actorUrl, ActivityPubService $activityPubService)
@@ -394,6 +398,25 @@ class ProcessInboxActivityWithVerification implements ShouldQueue
         }
 
         return $res;
+    }
+
+    protected function isSignedByActor($signer): bool
+    {
+        $actor = $this->activity['actor'] ?? null;
+
+        if (is_array($actor)) {
+            $actor = $actor['id'] ?? null;
+        }
+
+        $signerUri = is_object($signer) ? ($signer->uri ?? null) : null;
+
+        if (! is_string($actor) || ! is_string($signerUri)) {
+            return false;
+        }
+
+        $signerUri = preg_replace('#/(main-key|publickey|public-key)$#', '', $signerUri);
+
+        return rtrim($actor, '/') === rtrim($signerUri, '/');
     }
 
     protected function validateDeleteOrigin($actor): bool

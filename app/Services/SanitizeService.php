@@ -358,6 +358,16 @@ class SanitizeService
         return $normalized;
     }
 
+    public function sameHost(mixed ...$urls): bool
+    {
+        $hosts = array_map(
+            fn ($url) => is_string($url) ? strtolower((string) parse_url($url, PHP_URL_HOST)) : '',
+            $urls
+        );
+
+        return $hosts !== [] && $hosts[0] !== '' && count(array_unique($hosts)) === 1;
+    }
+
     public function safeRedirects(int $max = 3): array
     {
         return [

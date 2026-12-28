@@ -544,13 +544,20 @@ class SearchController extends Controller
             return null;
         }
 
+        $sanitize = app(SanitizeService::class);
+        $apId = $data['id'] ?? $sourceUrl;
+
+        if (! $sanitize->sameHost($sourceUrl, $apId, $attributedTo)) {
+            return null;
+        }
+
         $author = app(Profile::class)->findOrCreateFromUrl($attributedTo);
 
         if (! $author) {
             return null;
         }
 
-        $apId = $data['id'] ?? $sourceUrl;
+        $publicUrl = $sanitize->sameHost($apId, $data['url'] ?? null) ? $sanitize->url($data['url']) : false;
 
         $kit = StarterKit::updateOrCreate(
             ['remote_object_url' => $apId],
@@ -563,7 +570,7 @@ class SearchController extends Controller
                 'approved_accounts' => $totalItems,
                 'is_discoverable' => $discoverable,
                 'is_local' => false,
-                'remote_url' => $data['url'] ?? $sourceUrl,
+                'remote_url' => $publicUrl ?: $sourceUrl,
                 'remote_icon_url' => $this->extractImageHref($data['icon'] ?? null),
                 'remote_header_url' => $this->extractImageHref($data['image'] ?? null),
                 'status' => 10,
@@ -1014,9 +1021,10 @@ class SearchController extends Controller
                 ];
             }
 
-            $existingProfile = Profile::where(function ($q) use ($url) {
-                $q->where('uri', $url)->orWhere('remote_url', $url);
-            })->first();
+            $host = strtolower((string) parse_url($url, PHP_URL_HOST));
+
+            $existingProfile = Profile::where('uri', $url)->first()
+                ?? Profile::where('remote_url', $url)->where('domain', $host)->first();
 
             if ($existingProfile && ! $this->isBlocked($existingProfile->id, $currentUserId)) {
                 return [

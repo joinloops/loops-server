@@ -33,6 +33,10 @@ class NoteWithVideoAttachmentValidator extends BaseValidator
             throw new \Exception('Invalid note activity origin.');
         }
 
+        if (! app(SanitizeService::class)->sameHost($activity['id'], $activity['attributedTo'])) {
+            throw new \Exception('Note does not share an origin with its author.');
+        }
+
         $hasVideoAttachment = $this->hasVideoAttachment($activity);
         if (! $hasVideoAttachment) {
             throw new \Exception("'Note' activity must have a video attachment.");

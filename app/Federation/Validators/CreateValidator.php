@@ -95,6 +95,10 @@ class CreateValidator extends BaseValidator
             throw new \Exception('Create activity actor does not match object attributedTo.');
         }
 
+        if (! app(SanitizeService::class)->sameHost($activity['actor'], $object['id'])) {
+            throw new \Exception('Create activity object does not share an origin with its actor.');
+        }
+
         $actor = Profile::where('uri', $activity['actor'])->first();
 
         if (app(DmInboundService::class)->isDirectNote($activity, $actor)) {

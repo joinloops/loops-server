@@ -283,14 +283,15 @@ class AnnounceHandler extends BaseHandler
     ) {
         $object = $activity['object'] ?? null;
 
-        if (! is_string($object) && ! is_array($object)) {
+        if (is_array($object)) {
+            $object = $object['id'] ?? null;
+        }
+
+        if (! is_string($object)) {
             return;
         }
 
-        if (
-            is_string($object) &&
-            app(SanitizeService::class)->isLocalObject($object)
-        ) {
+        if (app(SanitizeService::class)->isLocalObject($object)) {
             if (config('logging.dev_log')) {
                 Log::info('Ignored relay echo of local object', [
                     'actor' => $actor->uri,
@@ -302,10 +303,7 @@ class AnnounceHandler extends BaseHandler
             return;
         }
 
-        $objectData = is_array($object)
-            ? $object
-            : app(ActivityService::class)
-                ->fetchRemoteActivity($object);
+        $objectData = app(ActivityService::class)->fetchRemoteActivity($object);
 
         if (! is_array($objectData)) {
             if (config('logging.dev_log')) {
@@ -313,6 +311,24 @@ class AnnounceHandler extends BaseHandler
                     'actor' => $actor->uri,
                     'activity_id' => $activity['id'] ?? null,
                     'object' => $object,
+                ]);
+            }
+
+            return;
+        }
+
+        [$author] = $this->extractRelayedActor(
+            ($objectData['type'] ?? null) === 'Create'
+                ? ($objectData['actor'] ?? null)
+                : ($objectData['attributedTo'] ?? $objectData['actor'] ?? null)
+        );
+
+        if (! app(SanitizeService::class)->sameHost($object, $author)) {
+            if (config('logging.dev_log')) {
+                Log::warning('Ignored relayed object not hosted by its author', [
+                    'activity_id' => $activity['id'] ?? null,
+                    'object' => $object,
+                    'author' => $author,
                 ]);
             }
 
@@ -372,7 +388,7 @@ class AnnounceHandler extends BaseHandler
             ?? $object['actor']
             ?? null;
 
-        [$actorUri, $actorData] = $this->extractRelayedActor(
+        [$actorUri] = $this->extractRelayedActor(
             $actorReference
         );
 
@@ -399,10 +415,7 @@ class AnnounceHandler extends BaseHandler
         }
 
         try {
-            $originalActor = app(Profile::class)->findOrCreateFromUrl(
-                url: $actorUri,
-                actorData: $actorData,
-            );
+            $originalActor = app(Profile::class)->findOrCreateFromUrl($actorUri);
         } catch (\Throwable $exception) {
             if (config('logging.dev_log')) {
                 Log::warning('Failed to resolve actor for relayed Create', [

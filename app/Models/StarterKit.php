@@ -550,7 +550,7 @@ class StarterKit extends Model
             ? data_get($kitData['attributedTo'], 'id')
             : $kitData['attributedTo'];
 
-        if (! is_string($attributedTo) || ! $sanitize->url($attributedTo, true)) {
+        if (! is_string($attributedTo) || ! $sanitize->url($attributedTo, true) || ! $sanitize->sameHost($kitData['id'], $attributedTo)) {
             return $kit;
         }
 
@@ -559,7 +559,7 @@ class StarterKit extends Model
             return $kit;
         }
 
-        $remotePublicUrl = is_string(data_get($kitData, 'url')) ? data_get($kitData, 'url') : null;
+        $remotePublicUrl = $sanitize->sameHost($kitData['id'], data_get($kitData, 'url')) ? ($sanitize->url(data_get($kitData, 'url')) ?: null) : null;
         $iconUrl = $this->extractRemoteMediaUrl(data_get($kitData, 'icon'));
         $headerUrl = $this->extractRemoteMediaUrl(data_get($kitData, 'image'));
         $topicTag = data_get($kitData, 'topic.name');

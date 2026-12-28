@@ -57,7 +57,7 @@ class ActivityPubService
         }
     }
 
-    protected function fetchActivityPub($url, $params, $signed, $validateContentType)
+    protected function fetchActivityPub($url, $params, $signed, $validateContentType, $refetch = true)
     {
         if (! empty($params)) {
             $url .= (str_contains($url, '?') ? '&' : '?').http_build_query($params);
@@ -146,6 +146,16 @@ class ActivityPubService
 
         if (json_last_error() !== JSON_ERROR_NONE) {
             return false;
+        }
+
+        $sanitize = app(SanitizeService::class);
+
+        if (isset($decoded['id']) && ! $sanitize->sameHost($url, $decoded['id'])) {
+            if (! $refetch || ! is_string($decoded['id']) || ! $sanitize->url($decoded['id'], true, false)) {
+                return false;
+            }
+
+            return $this->fetchActivityPub($decoded['id'], [], $signed, $validateContentType, false);
         }
 
         return $decoded;

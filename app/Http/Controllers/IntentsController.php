@@ -118,12 +118,10 @@ class IntentsController extends Controller
                     }
                 }
             } else {
-                $profile = Profile::where(function ($q) use ($safeUrl) {
-                    $q->where('uri', $safeUrl)
-                        ->orWhere('remote_url', $safeUrl);
-                })
-                    ->where('status', 1)
-                    ->first();
+                $host = strtolower((string) parse_url($safeUrl, PHP_URL_HOST));
+
+                $profile = Profile::where('uri', $safeUrl)->where('status', 1)->first()
+                    ?? Profile::where('remote_url', $safeUrl)->where('domain', $host)->where('status', 1)->first();
 
                 if (! $profile) {
                     $profile = app(Profile::class)->findOrCreateFromUrl($safeUrl);
