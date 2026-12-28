@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Federation\Audience;
 use App\Http\Resources\VideoResource;
 use App\Models\Video;
 use App\Models\VideoBookmark;
@@ -14,9 +15,12 @@ class FeedService
     {
         $request = request();
         $isFirstPage = $showPinned && ! $request->has('cursor');
+        $viewer = auth('web')->user() ?? auth('api')->user();
+        $visibility = self::visibilityScopes($viewer?->profile_id, $profileId);
 
         $query = Video::byAuthorOrCoauthor($profileId)
             ->whereStatus(2)
+            ->whereIn('videos.visibility', $visibility)
             ->when($isFirstPage, function ($query, $isFirstPage) use ($profileId) {
                 $query->where(function ($q) use ($profileId) {
                     $q->where('is_pinned', false)->orWhere('videos.profile_id', '!=', $profileId);
@@ -35,6 +39,7 @@ class FeedService
         if ($isFirstPage) {
             $pinnedVideos = Video::whereProfileId($profileId)
                 ->whereStatus(2)
+                ->whereIn('visibility', $visibility)
                 ->where('is_pinned', true)
                 ->orderBy('pinned_order')
                 ->limit(3)
@@ -44,9 +49,26 @@ class FeedService
             $feed->setCollection($items);
         }
 
-        self::loadBookmarkStatus($feed->items(), auth('web')->user() ?? auth('api')->user());
+        self::loadBookmarkStatus($feed->items(), $viewer);
 
         return VideoResource::collection($feed);
+    }
+
+    public static function visibilityScopes($viewerId, $profileId): array
+    {
+        if (! $viewerId) {
+            return [Audience::VISIBILITY_PUBLIC, Audience::VISIBILITY_UNLISTED];
+        }
+
+        $scopes = [Audience::VISIBILITY_PUBLIC, Audience::VISIBILITY_LOCAL_ONLY, Audience::VISIBILITY_UNLISTED];
+
+        if ((int) $viewerId === (int) $profileId) {
+            return [...$scopes, Audience::VISIBILITY_FOLLOWERS_ONLY, Audience::VISIBILITY_MENTIONED_ONLY];
+        }
+
+        return FollowerService::follows($viewerId, $profileId)
+            ? [...$scopes, Audience::VISIBILITY_FOLLOWERS_ONLY]
+            : $scopes;
     }
 
     public static function getVideoFeed($profileId, $limit = 10, $hideAi = false)

@@ -22,6 +22,7 @@ use App\Services\Migration\OutboundMigrationService;
 use App\Services\UsernameService;
 use App\Services\VideoService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 
 class ObjectController extends Controller
 {
@@ -150,7 +151,7 @@ class ObjectController extends Controller
             }
         }
 
-        if ($video->profile->status != 1) {
+        if ($video->profile->status != 1 || Gate::denies('view', $video)) {
             return view('welcome');
         }
 

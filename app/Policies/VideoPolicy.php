@@ -2,8 +2,10 @@
 
 namespace App\Policies;
 
+use App\Federation\Audience;
 use App\Models\User;
 use App\Models\Video;
+use App\Services\FollowerService;
 use App\Services\UserFilterService;
 
 class VideoPolicy
@@ -31,8 +33,14 @@ class VideoPolicy
     /**
      * Determine whether the user can view the model.
      */
-    public function view(User $user, Video $video): bool
+    public function view(?User $user, Video $video): bool
     {
+        $visibility = (int) $video->visibility;
+
+        if (! $user) {
+            return in_array($visibility, [Audience::VISIBILITY_PUBLIC, Audience::VISIBILITY_UNLISTED], true);
+        }
+
         if ($user->is_admin) {
             return true;
         }
@@ -54,7 +62,11 @@ class VideoPolicy
             return false;
         }
 
-        return true;
+        if ($visibility === Audience::VISIBILITY_FOLLOWERS_ONLY) {
+            return FollowerService::follows($user->profile_id, $video->profile_id);
+        }
+
+        return $visibility !== Audience::VISIBILITY_MENTIONED_ONLY;
     }
 
     /**

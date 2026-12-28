@@ -410,7 +410,7 @@ Route::prefix('api')->group(function () {
     // Account Feeds
     Route::get('/v1/feed/account/self', [FeedController::class, 'selfAccountFeed'])->middleware('auth:web,api');
     Route::get('/v1/feed/account/{id}/cursor', [FeedController::class, 'getAccountFeedWithCursor'])->middleware(['auth:web,api', 'throttle:api']);
-    Route::get('/v1/feed/account/{id}', [WebPublicController::class, 'getAccountFeed'])->middleware('throttle:api');
+    Route::get('/v1/feed/account/{id}', [WebPublicController::class, 'getAccountFeed'])->middleware([OptionalAuth::class, 'throttle:api']);
 
     // Explore Feed
     Route::get('/v1/explore/tags', [ExploreController::class, 'getTrendingTags'])->middleware('throttle:api');
@@ -445,14 +445,14 @@ Route::prefix('api')->group(function () {
     Route::post('/v1/video/comments/edit/{id}', [VideoController::class, 'storeCommentUpdate'])->middleware('auth:web,api');
     Route::post('/v1/video/comments/{id}', [VideoController::class, 'storeComment'])->middleware('auth:web,api');
     Route::post('/v1/video/comments/{id}/media', [VideoController::class, 'storeCommentMedia'])->middleware('auth:web,api');
-    Route::get('/v1/video/comments/{id}', [WebPublicController::class, 'comments'])->middleware('throttle:api');
+    Route::get('/v1/video/comments/{id}', [WebPublicController::class, 'comments'])->middleware([OptionalAuth::class, 'throttle:api']);
     Route::get('/v1/video/comments/{vid}/hidden', [VideoController::class, 'showHiddenComments'])->middleware('auth:web,api');
-    Route::get('/v1/video/comments/{vid}/replies', [WebPublicController::class, 'commentsThread'])->middleware('throttle:api');
+    Route::get('/v1/video/comments/{vid}/replies', [WebPublicController::class, 'commentsThread'])->middleware([OptionalAuth::class, 'throttle:api']);
     Route::post('/v1/video/repost/{id}', [VideoController::class, 'repost'])->middleware('auth:web,api');
     Route::post('/v1/video/unrepost/{id}', [VideoController::class, 'unrepost'])->middleware('auth:web,api');
-    Route::get('/v1/video/comments/{videoId}/comment/{commentId}', [WebPublicController::class, 'getCommentById'])->middleware('throttle:api');
+    Route::get('/v1/video/comments/{videoId}/comment/{commentId}', [WebPublicController::class, 'getCommentById'])->middleware([OptionalAuth::class, 'throttle:api']);
     Route::get('/v1/video/comments/{videoId}/comment/{commentId}/video-replies', [CommentVideoReplyController::class, 'index'])->middleware([OptionalAuth::class, 'throttle:api']);
-    Route::get('/v1/video/comments/{videoId}/reply/{replyId}', [WebPublicController::class, 'getReplyById'])->middleware('throttle:api');
+    Route::get('/v1/video/comments/{videoId}/reply/{replyId}', [WebPublicController::class, 'getReplyById'])->middleware([OptionalAuth::class, 'throttle:api']);
 
     // Videos
     Route::post('/v1/video/edit/{id}', [VideoController::class, 'update'])->middleware('auth:web,api');
@@ -464,7 +464,7 @@ Route::prefix('api')->group(function () {
     Route::get('/v1/video/history/{id}', [VideoController::class, 'showVideoHistory'])->middleware('throttle:api');
     Route::get('/v1/video/likes/{id}', [VideoController::class, 'showVideoLikes'])->middleware('auth:web,api');
     Route::get('/v1/video/shares/{id}', [VideoController::class, 'showVideoShares'])->middleware('auth:web,api');
-    Route::get('/v1/video/{id}', [WebPublicController::class, 'showVideo'])->middleware('throttle:api');
+    Route::get('/v1/video/{id}', [WebPublicController::class, 'showVideo'])->middleware([OptionalAuth::class, 'throttle:api']);
 
     // Sounds
     Route::get('/v1/sounds/details/{id}', [VideoSoundController::class, 'getSoundDetails'])->middleware('auth:web,api');

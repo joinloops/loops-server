@@ -11,6 +11,7 @@ use App\Models\VideoCommentReply;
 use App\Services\CommentVideoReplyService;
 use App\Services\UserFilterService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 
 class CommentVideoReplyController extends Controller
 {
@@ -24,10 +25,11 @@ class CommentVideoReplyController extends Controller
 
         abort_if(! $video || ! $video->profile || $video->profile->status != 1, 404, 'Resource not available');
 
+        abort_if(Gate::denies('view', $video), 404, 'Resource not available');
+
         $user = $request->user();
 
         if ($user) {
-            abort_if($user->cannot('view', [Video::class, $video]), 404, 'Resource not available');
             abort_if(! $user->is_admin && UserFilterService::isBlocking($user->profile_id, $video->profile_id), 404, 'Resource not available');
         }
 

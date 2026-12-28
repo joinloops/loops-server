@@ -44,6 +44,7 @@ use Dedoc\Scramble\Attributes\ExcludeRouteFromDocs;
 use Dedoc\Scramble\Attributes\PathParameter;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 
 class WebPublicController extends Controller
@@ -114,7 +115,7 @@ class WebPublicController extends Controller
         abort_if(! $video->profile, 404, 'Resource not available');
         abort_if($video->profile->status != 1, 400, 'Resource not available');
 
-        if ($request->user() && $request->user()->cannot('view', $video)) {
+        if (Gate::denies('view', $video)) {
             return $this->error('Video not found or is unavailable', 404);
         }
 
@@ -137,7 +138,7 @@ class WebPublicController extends Controller
         abort_if(! $video, 404, 'Resource not available');
         abort_if($video->profile->status != 1, 400, 'Resource not available');
 
-        if (($request->user() && $request->user()->cannot('view', [Video::class, $video]))) {
+        if (Gate::denies('view', $video)) {
             return $this->error('Video not found or is unavailable or has comments disabled', 404);
         }
 
@@ -167,6 +168,8 @@ class WebPublicController extends Controller
 
         abort_if($video->profile->status != 1, 400, 'Resource not available');
 
+        abort_if(Gate::denies('view', $video), 404, 'Resource not available');
+
         if ($request->user()) {
             abort_if(! $request->user()->is_admin && UserFilterService::isBlocking($request->user()->profile_id, $video->profile_id), 404, 'Resource not available');
         }
@@ -191,6 +194,8 @@ class WebPublicController extends Controller
         }
 
         abort_if($video->profile->status != 1, 400, 'Resource not available');
+
+        abort_if(Gate::denies('view', $video), 404, 'Resource not available');
 
         if ($request->user()) {
             abort_if(! $request->user()->is_admin && UserFilterService::isBlocking($request->user()->profile_id, $video->profile_id), 404, 'Resource not available');
@@ -234,7 +239,7 @@ class WebPublicController extends Controller
 
         abort_if($video->profile->status != 1, 400, 'Resource not available');
 
-        if (($request->user() && $request->user()->cannot('view', [Video::class, $video]))) {
+        if (Gate::denies('view', $video)) {
             return $this->error('Video not found or is unavailable or has comments disabled', 404);
         }
 
@@ -451,7 +456,7 @@ class WebPublicController extends Controller
         }
 
         if ($guest) {
-            $tags = VideoHashtag::whereHashtagId($tag->id)->orderByDesc('id')->limit(9)->get();
+            $tags = VideoHashtag::whereHashtagId($tag->id)->where('visibility', 1)->orderByDesc('id')->limit(9)->get();
 
             return VideoHashtagResource::collection($tags)->additional([
                 'meta' => [
@@ -499,6 +504,7 @@ class WebPublicController extends Controller
         }
 
         $pager = VideoHashtag::whereHashtagId($tag->id)
+            ->where('visibility', 1)
             ->orderByDesc('id')
             ->cursorPaginate(
                 perPage: $limit,

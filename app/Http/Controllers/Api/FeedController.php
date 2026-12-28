@@ -7,7 +7,6 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\VideoResource;
 use App\Models\Video;
 use App\Services\FeedService;
-use App\Services\FollowerService;
 use App\Services\UserActivityService;
 use Dedoc\Scramble\Attributes\ExcludeRouteFromDocs;
 use Illuminate\Http\Request;
@@ -128,18 +127,8 @@ class FeedController extends Controller
             return $this->error('Cannot access this profile', 403);
         }
 
-        $isSelf = (int) $authProfileId === (int) $profileId;
-        $visibilityScopes = [1];
-
-        if ($isSelf) {
-            $visibilityScopes = [1, 2, 3, 4, 5];
-        } else {
-            $follows = FollowerService::follows($authProfileId, $video->profile_id);
-            $visibilityScopes = $follows ? [1, 2, 3, 4] : [1, 2, 3];
-        }
-
         $feed = Video::select('videos.*')
-            ->whereIn('videos.visibility', $visibilityScopes)
+            ->whereIn('videos.visibility', FeedService::visibilityScopes($authProfileId, $profileId))
             ->selectRaw('CASE WHEN video_bookmarks.id IS NOT NULL THEN 1 ELSE 0 END as is_bookmarked')
             ->leftJoin('video_bookmarks', function ($join) use ($authProfileId) {
                 $join->on('video_bookmarks.video_id', '=', 'videos.id')
