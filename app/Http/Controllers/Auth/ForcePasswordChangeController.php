@@ -93,6 +93,8 @@ class ForcePasswordChangeController extends Controller
                 'remember_token' => null,
                 'last_ip' => $request->ip(),
             ])->save();
+
+            $user->revokeAllTokens();
         });
 
         $remember = (bool) Session::pull(self::SESSION_REMEMBER, false);

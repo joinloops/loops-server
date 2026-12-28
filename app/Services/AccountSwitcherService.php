@@ -12,6 +12,8 @@ class AccountSwitcherService
 
     public const SESSION_REMEMBER = 'auth:remember_chosen';
 
+    public const SESSION_FINGERPRINTS = 'auth:linked_fingerprints';
+
     public const MAX_LINKED_ACCOUNTS = 5;
 
     public function linkCurrentUser(bool $remember = false): void
@@ -30,6 +32,32 @@ class AccountSwitcherService
 
         Session::put(self::SESSION_LINKED_ACCOUNTS, $linked);
         Session::put(self::SESSION_REMEMBER, $remember);
+
+        $this->rememberFingerprint(Auth::user());
+    }
+
+    public function rememberFingerprint(User $user): void
+    {
+        $fingerprints = Session::get(self::SESSION_FINGERPRINTS, []);
+        $fingerprints[$user->id] = $this->fingerprint($user);
+
+        Session::put(self::SESSION_FINGERPRINTS, array_intersect_key($fingerprints, array_flip($this->getLinkedIds())));
+    }
+
+    protected function fingerprint(User $user): string
+    {
+        return hash_hmac('sha256', $user->id.'|'.$user->getAuthPassword(), config('app.key'));
+    }
+
+    protected function hasValidFingerprint(User $user): bool
+    {
+        if ((int) $user->id === (int) Auth::id()) {
+            return true;
+        }
+
+        $stored = Session::get(self::SESSION_FINGERPRINTS, [])[$user->id] ?? null;
+
+        return is_string($stored) && hash_equals($this->fingerprint($user), $stored);
     }
 
     public function getLinkedIds(): array
@@ -121,15 +149,20 @@ class AccountSwitcherService
         }
 
         if (! $this->isSwitchable($user)) {
+            $reason = $this->hasValidFingerprint($user) ? 'not_found' : 'not_linked';
             $this->removeFromList($userId);
 
-            return ['success' => false, 'reason' => 'not_found'];
+            return ['success' => false, 'reason' => $reason];
         }
 
         $linked = array_values(array_filter($linked, fn ($id) => (int) $id !== $userId));
         array_unshift($linked, $userId);
 
         $remember = (bool) Session::get(self::SESSION_REMEMBER, false);
+
+        if ($current = Auth::user()) {
+            $this->rememberFingerprint($current);
+        }
 
         Auth::login($user, $remember);
 
@@ -205,6 +238,7 @@ class AccountSwitcherService
     {
         Auth::logout();
         Session::forget(self::SESSION_LINKED_ACCOUNTS);
+        Session::forget(self::SESSION_FINGERPRINTS);
         Session::forget(self::SESSION_REMEMBER);
         Session::invalidate();
         Session::regenerateToken();
@@ -212,7 +246,7 @@ class AccountSwitcherService
 
     protected function isSwitchable(User $user): bool
     {
-        if (! in_array($user->status, [1, 7, 8], true)) {
+        if (! in_array($user->status, [1, 7, 8], true) || ! $this->hasValidFingerprint($user)) {
             return false;
         }
 

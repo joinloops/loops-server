@@ -16,6 +16,7 @@ use Illuminate\Support\Facades\Hash;
 use Laravel\Passport\Bridge\Client;
 use Laravel\Passport\Contracts\OAuthenticatable;
 use Laravel\Passport\HasApiTokens;
+use Laravel\Passport\Token;
 
 /**
  * @property-read Profile|null $profile
@@ -232,6 +233,14 @@ class User extends Authenticatable implements OAuthenticatable
         'enforce_ad_label',
         'enforce_nsfw_label',
     ];
+
+    public function revokeAllTokens(): void
+    {
+        $this->tokens()->each(function (Token $token) {
+            $token->revoke();
+            $token->refreshToken?->revoke();
+        });
+    }
 
     protected function casts(): array
     {

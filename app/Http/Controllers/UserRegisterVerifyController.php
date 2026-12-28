@@ -20,6 +20,7 @@ use Dedoc\Scramble\Attributes\ExcludeAllRoutesFromDocs;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 
 #[ExcludeAllRoutesFromDocs]
@@ -193,7 +194,15 @@ class UserRegisterVerifyController extends Controller
             return $this->error(__('common.verificationCodeExpiredPleaseRequestNew'));
         }
 
-        if ($reg->verify_code !== $code) {
+        $attemptsKey = 'register-verify:'.$reg->id.':'.sha1($reg->verify_code);
+
+        if (RateLimiter::tooManyAttempts($attemptsKey, 10)) {
+            return $this->error(__('common.tooManyFailedAttemptsPleaseTryAgainLater'));
+        }
+
+        if (! hash_equals((string) $reg->verify_code, (string) $code)) {
+            RateLimiter::hit($attemptsKey, 3600);
+
             return $this->error(__('common.invalidVerificationCode'));
         }
 

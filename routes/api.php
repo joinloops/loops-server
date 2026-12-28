@@ -191,7 +191,7 @@ Route::prefix('api/v1/live')->middleware('auth:web,api')->group(function () {
 
 Route::prefix('api')->group(function () {
     Route::get('/v1/web/vmh', [WebPublicController::class, 'viteManifestHash']);
-    Route::post('/v1/apps', [AuthController::class, 'registerApp']);
+    Route::post('/v1/apps', [AuthController::class, 'registerApp'])->middleware('throttle:20,1,apps');
     Route::get('/v1/config', [WebPublicController::class, 'appConfiguration'])->middleware([OptionalAuth::class, 'throttle:api']);
 
     Route::get('/v1/web/report-rules', [WebPublicController::class, 'reportTypes']);
@@ -210,15 +210,15 @@ Route::prefix('api')->group(function () {
 
     // Auth
     Route::post('/v1/auth/2fa/verify', [AuthController::class, 'verifyTwoFactor'])->middleware('throttle:5,1');
-    Route::post('/v1/auth/register/email', [UserRegisterVerifyController::class, 'sendEmailVerification']);
-    Route::post('/v1/auth/register/email/resend', [UserRegisterVerifyController::class, 'resendEmailVerification']);
-    Route::post('/v1/auth/register/email/verify', [UserRegisterVerifyController::class, 'verifyEmailVerification']);
+    Route::post('/v1/auth/register/email', [UserRegisterVerifyController::class, 'sendEmailVerification'])->middleware('throttle:10,1,register-email');
+    Route::post('/v1/auth/register/email/resend', [UserRegisterVerifyController::class, 'resendEmailVerification'])->middleware('throttle:10,1,register-email');
+    Route::post('/v1/auth/register/email/verify', [UserRegisterVerifyController::class, 'verifyEmailVerification'])->middleware('throttle:20,1,register-verify');
     Route::post('/v1/auth/register/username', [UserRegisterVerifyController::class, 'claimUsername']);
     Route::post('/v1/auth/register/verify-age', [UserRegisterVerifyController::class, 'verifyAge']);
     Route::post('/v1/auth/verify/email', [EmailVerificationController::class, 'initiate'])->middleware('throttle:10,1');
     Route::post('/v1/auth/verify/email/confirm', [EmailVerificationController::class, 'confirm'])->middleware('throttle:10,1');
     Route::post('/v1/auth/verify/email/resend', [EmailVerificationController::class, 'resend'])->middleware('throttle:10,1');
-    Route::post('/v1/auth/apple', [AppleAuthController::class, 'handle']);
+    Route::post('/v1/auth/apple', [AppleAuthController::class, 'handle'])->middleware('throttle:20,1,apple');
 
     // Studio
     Route::get('/v1/studio/posts', [StudioController::class, 'getPosts'])->middleware('auth:web,api');

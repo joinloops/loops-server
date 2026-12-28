@@ -6,7 +6,9 @@ use App\Http\Controllers\Controller;
 use App\Rules\HCaptchaRule;
 use App\Rules\TurnstileRule;
 use App\Services\CaptchaService;
+use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Foundation\Auth\ResetsPasswords;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rules;
 
 class ResetPasswordController extends Controller
@@ -30,6 +32,21 @@ class ResetPasswordController extends Controller
      * @var string
      */
     protected $redirectTo = '/';
+
+    protected function resetPassword($user, $password)
+    {
+        $this->setUserPassword($user, $password);
+
+        $user->setRememberToken(Str::random(60));
+        $user->save();
+        $user->revokeAllTokens();
+
+        event(new PasswordReset($user));
+
+        if (! $user->has_2fa) {
+            $this->guard()->login($user);
+        }
+    }
 
     /**
      * Get the password reset validation rules.
