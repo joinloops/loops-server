@@ -361,7 +361,7 @@ class ProcessInboxActivityWithVerification implements ShouldQueue
             $existing->save();
             $res = $existing;
         } else {
-            $res = Profile::create(array_merge($attributes, ['uri' => $actorUrlSafe]));
+            $res = Profile::create(array_merge($attributes, ['uri' => $actorUrlSafe]))->refresh();
         }
 
         DiscoverInstance::dispatch($actorUrl)->onQueue('activitypub-in');
