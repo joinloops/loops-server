@@ -53,6 +53,7 @@ use App\Models\VideoRepost;
 use App\Services\AccountService;
 use App\Services\ActivityPubCacheService;
 use App\Services\CollabService;
+use App\Services\CommentVideoReplyService;
 use App\Services\ConfigService;
 use App\Services\FederationDispatcher;
 use App\Services\KlipyMediaSelector;
@@ -144,6 +145,12 @@ class VideoController extends Controller
             app(CollabService::class)->assertCanInvite($profile, $coauthor);
         }
 
+        $replyComment = null;
+
+        if ($request->filled('reply_comment_id')) {
+            $replyComment = app(CommentVideoReplyService::class)->resolveReplyTarget($request->user(), $request->input('reply_comment_id'));
+        }
+
         $model = null;
         $s3Path = null;
         $thumbnailPath = null;
@@ -153,7 +160,7 @@ class VideoController extends Controller
         $enforceNsfw = (bool) $request->user()->enforce_nsfw_label;
 
         try {
-            $model = DB::transaction(function () use ($request, $pid, $profile, $videoMeta, $canEmbed, $enforceAi, $enforceAd, $enforceNsfw) {
+            $model = DB::transaction(function () use ($request, $pid, $profile, $videoMeta, $canEmbed, $enforceAi, $enforceAd, $enforceNsfw, $replyComment) {
                 $model = new Video;
                 $model->profile_id = $pid;
                 $model->caption = app(SanitizeService::class)->cleanPlainText($request->description);
@@ -171,6 +178,16 @@ class VideoController extends Controller
                 // @phpstan-ignore-next-line
                 $model->media_metadata = $videoMeta;
                 $model->save();
+
+                if ($replyComment) {
+                    app(CommentVideoReplyService::class)->attach(
+                        $model,
+                        $replyComment,
+                        $request->input('reply_sticker_x'),
+                        $request->input('reply_sticker_y'),
+                        $request->input('reply_sticker_scale'),
+                    );
+                }
 
                 if ($request->filled('scheduled_at')) {
                     if (app(VideoScheduleService::class)->canSchedule($profile)) {
@@ -356,6 +373,7 @@ class VideoController extends Controller
     public function showVideoHistory(Request $request, $id)
     {
         $video = Video::published()->findOrFail($id);
+        abort_if($request->user()->cannot('view', $video), 404);
         $paginator = VideoCaptionEdit::whereVideoId($video->id)->orderByDesc('id')->cursorPaginate(2)->withQueryString();
         if (! $request->has('cursor')) {
             $latest = new VideoCaptionEdit([
@@ -438,7 +456,8 @@ class VideoController extends Controller
         $config = app(ConfigService::class);
 
         if ($config->federation()) {
-            app(FederationDispatcher::class)->dispatchVideoDelete($actor, $video->id, $videoObjectUrl, $video->mentions, $video->visibility);
+            $deleteRecipients = $video->mentions->concat(app(CommentVideoReplyService::class)->deliveryProfileIds($video));
+            app(FederationDispatcher::class)->dispatchVideoDelete($actor, $video->id, $videoObjectUrl, $deleteRecipients, $video->visibility);
         }
 
         Notification::where('video_id', $video->id)->delete();
@@ -512,7 +531,7 @@ class VideoController extends Controller
         $pid = $request->user()->profile_id;
         $video = Video::published()->find($id);
 
-        if (! $video || $request->user()->cannot('create', [VideoLike::class, $video])) {
+        if (! $video || $request->user()->cannot('create', [VideoLike::class, $video]) || $request->user()->cannot('view', $video)) {
             return $this->error('Video not found or is unavailable', 404);
         }
 
@@ -589,6 +608,10 @@ class VideoController extends Controller
             $video->likes = VideoLike::whereVideoId($video->id)->count();
             $video->saveQuietly();
         } else {
+            if ($request->user()->cannot('view', $video)) {
+                return $this->error('Video not found or is unavailable', 404);
+            }
+
             $resp = (new VideoResource($video))->toArray($request);
 
             return $resp;
@@ -1184,6 +1207,7 @@ class VideoController extends Controller
         $pid = $user->profile_id;
 
         $video = Video::published()->findOrFail($id);
+        abort_if($user->cannot('view', $video), 404);
         $isAuth = $video->profile_id == $pid || $user->is_admin;
 
         $likes = VideoLike::whereVideoId($id)
@@ -1217,6 +1241,7 @@ class VideoController extends Controller
         $pid = $user->profile_id;
 
         $video = Video::published()->findOrFail($id);
+        abort_if($user->cannot('view', $video), 404);
         $isAuth = $video->profile_id == $pid || $user->is_admin;
 
         $shares = VideoRepost::whereVideoId($id)
@@ -1249,6 +1274,7 @@ class VideoController extends Controller
         $user = $request->user();
         $pid = $user->profile_id;
         $video = Video::published()->findOrFail($id);
+        abort_if($user->cannot('view', $video), 404);
 
         $bookmark = VideoBookmark::firstOrCreate(
             ['profile_id' => $pid, 'video_id' => $video->id]
@@ -1271,6 +1297,8 @@ class VideoController extends Controller
         $video = Video::published()->findOrFail($id);
 
         $deleted = VideoBookmark::where(['profile_id' => $pid, 'video_id' => $id])->delete();
+
+        abort_if(! $deleted && $user->cannot('view', $video), 404);
 
         if ($deleted && $video->bookmarks) {
             $video->decrement('bookmarks');

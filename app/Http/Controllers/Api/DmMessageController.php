@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Federation\Audience;
 use App\Http\Controllers\Api\Traits\ApiHelpers;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreDmMediaRequest;
@@ -11,6 +12,7 @@ use App\Models\ConversationParticipant;
 use App\Models\DmMedia;
 use App\Models\Message;
 use App\Models\Profile;
+use App\Models\Video;
 use App\Services\DirectMessageService;
 use App\Services\FollowerService;
 use App\Services\KlipyMediaSelector;
@@ -59,6 +61,13 @@ class DmMessageController extends Controller
             'body' => 'required_if:type,text|nullable|string|max:500',
             'video_id' => 'required_if:type,loop_share|nullable|integer|exists:videos,id',
         ]);
+
+        if (isset($data['video_id'])) {
+            $video = Video::published()->find($data['video_id']);
+
+            abort_if(! $video || $request->user()->cannot('view', $video), 404, 'Video not found or is unavailable');
+            abort_if($video->visibility >= Audience::VISIBILITY_FOLLOWERS_ONLY, 403, 'This video cannot be shared');
+        }
 
         $minAccountAgeDays = (int) config('loops.dm.compose.min_account_age_days');
         $minFollowers = (int) config('loops.dm.compose.min_followers');

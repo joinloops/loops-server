@@ -868,7 +868,7 @@ class SearchController extends Controller
             return response()->json(['status' => 'pending']);
         }
 
-        if ($this->isBlocked($video->profile_id, $currentUserId)) {
+        if ($this->isBlocked($video->profile_id, $currentUserId) || $request->user()->cannot('view', $video)) {
             return response()->json(['status' => 'unavailable'], 404);
         }
 
@@ -947,7 +947,7 @@ class SearchController extends Controller
                 $video = Video::published()->whereProfileId($match['profileId'])->find($match['id']);
             }
 
-            if ($video) {
+            if ($video && $request->user()->can('view', $video)) {
                 return ['type' => 'video', 'data' => $video];
             }
         }
