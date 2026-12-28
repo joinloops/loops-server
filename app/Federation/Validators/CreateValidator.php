@@ -202,6 +202,7 @@ class CreateValidator extends BaseValidator
                 ->withHeaders([
                     'User-Agent' => app('user_agent'),
                 ])
+                ->withOptions(['allow_redirects' => app(SanitizeService::class)->safeRedirects()])
                 ->head($url);
 
             if (! $response->successful()) {

@@ -29,6 +29,7 @@ class TransitClient
                 $response = Http::timeout(10)
                     ->acceptJson()
                     ->withHeaders(['User-Agent' => app('user_agent')])
+                    ->withOptions(['allow_redirects' => app(SanitizeService::class)->safeRedirects()])
                     ->get($transit.'/.well-known/loops-transit');
             } catch (\Throwable $e) {
                 return;
@@ -157,6 +158,7 @@ class TransitClient
             $response = Http::timeout(20)
                 ->acceptJson()
                 ->withHeaders(['User-Agent' => app('user_agent')])
+                ->withOptions(['allow_redirects' => app(SanitizeService::class)->safeRedirects()])
                 ->post($url, $body);
         } catch (\Throwable $e) {
             Log::warning('Transit request failed', ['url' => $url, 'error' => $e->getMessage()]);

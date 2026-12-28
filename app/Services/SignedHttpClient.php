@@ -31,6 +31,7 @@ class SignedHttpClient
         return $this->send('POST', $keyId, $url, $payload, function (array $headers) use ($url, $payload, $timeout) {
             return Http::timeout($timeout)
                 ->withHeaders($headers)
+                ->withoutRedirecting()
                 ->withBody($payload, 'application/activity+json')
                 ->post($url);
         }, [

@@ -245,7 +245,11 @@ class ProcessRemoteVideoJob implements ShouldBeUnique, ShouldQueue
      */
     protected function downloadVideo(string $url): string
     {
-        $this->validateUrlHost($url);
+        $sanitizer = app(SanitizeService::class);
+
+        if (! $sanitizer->url($url, true)) {
+            throw new Exception('Remote video URL is not allowed');
+        }
 
         $tempFilename = Str::random(40).'.mp4';
         $relativePath = 'tmp/'.$tempFilename;
@@ -264,6 +268,7 @@ class ProcessRemoteVideoJob implements ShouldBeUnique, ShouldQueue
         $response = Http::timeout(120)
             ->withHeaders(['User-Agent' => app('user_agent')])
             ->withOptions([
+                'allow_redirects' => $sanitizer->safeRedirects(),
                 'sink' => $fileHandle,
                 'progress' => function ($downloadTotal, $downloadedBytes) use ($maxSize) {
                     if ($downloadedBytes > $maxSize) {
@@ -293,29 +298,6 @@ class ProcessRemoteVideoJob implements ShouldBeUnique, ShouldQueue
         }
 
         return $relativePath;
-    }
-
-    /**
-     * SSRF Protection
-     */
-    protected function validateUrlHost(string $url): void
-    {
-        $host = parse_url($url, PHP_URL_HOST);
-
-        if (! $host) {
-            throw new Exception('Invalid URL format');
-        }
-
-        $ips = gethostbynamel($host);
-        if (! $ips) {
-            throw new Exception("Could not resolve host: $host");
-        }
-
-        foreach ($ips as $ip) {
-            if (! filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) {
-                throw new Exception("Blocked attempt to access internal IP: $ip");
-            }
-        }
     }
 
     /**

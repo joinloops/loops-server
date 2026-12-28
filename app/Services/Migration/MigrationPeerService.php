@@ -108,8 +108,9 @@ class MigrationPeerService
     protected function nodeinfo(string $domain): ?array
     {
         $base = 'https://'.$domain;
+        $sanitizer = app(SanitizeService::class);
 
-        if (! app(SanitizeService::class)->url($base.'/', true)) {
+        if (! $sanitizer->url($base.'/', true)) {
             return null;
         }
 
@@ -117,6 +118,7 @@ class MigrationPeerService
             $discovery = Http::timeout(10)
                 ->acceptJson()
                 ->withHeaders(['User-Agent' => app('user_agent')])
+                ->withOptions(['allow_redirects' => $sanitizer->safeRedirects()])
                 ->get($base.'/.well-known/nodeinfo');
         } catch (\Throwable $e) {
             return null;
@@ -132,7 +134,7 @@ class MigrationPeerService
 
         $href = $links->first()['href'] ?? null;
 
-        if (! $href) {
+        if (! $href || ! $sanitizer->url($href, true)) {
             return null;
         }
 
@@ -140,6 +142,7 @@ class MigrationPeerService
             $response = Http::timeout(10)
                 ->acceptJson()
                 ->withHeaders(['User-Agent' => app('user_agent')])
+                ->withOptions(['allow_redirects' => $sanitizer->safeRedirects()])
                 ->get($href);
         } catch (\Throwable $e) {
             return null;

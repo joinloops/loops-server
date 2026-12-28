@@ -133,6 +133,12 @@ class NodeinfoCrawlerService
      */
     protected function getJson(string $url): ?array
     {
+        $sanitizer = app(SanitizeService::class);
+
+        if (! $sanitizer->url($url, true)) {
+            return null;
+        }
+
         $response = Http::withHeaders([
             'User-Agent' => app('user_agent'),
             'Accept' => 'application/json',
@@ -140,7 +146,7 @@ class NodeinfoCrawlerService
             ->retry(2, 200)
             ->timeout(8)
             ->withOptions([
-                'allow_redirects' => true,
+                'allow_redirects' => $sanitizer->safeRedirects(),
             ])
             ->get($url);
 

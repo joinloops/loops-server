@@ -402,8 +402,10 @@ class SearchController extends Controller
     protected function searchRemote(string $query, int $currentUserId): ?Profile
     {
         try {
-            if (filter_var($query, FILTER_VALIDATE_URL) && app(SanitizeService::class)->url($query, true)) {
-                return $this->lookupByUrl($query, $currentUserId);
+            if (filter_var($query, FILTER_VALIDATE_URL)) {
+                return app(SanitizeService::class)->url($query, true)
+                    ? $this->lookupByUrl($query, $currentUserId)
+                    : null;
             }
 
             $profile = $this->webfingerService->findOrCreateRemoteActor($query);

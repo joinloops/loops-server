@@ -358,6 +358,20 @@ class SanitizeService
         return $normalized;
     }
 
+    public function safeRedirects(int $max = 3): array
+    {
+        return [
+            'max' => $max,
+            'strict' => true,
+            'protocols' => ['https'],
+            'on_redirect' => function ($request, $response, $uri) {
+                if (! $this->url((string) $uri, true)) {
+                    throw new \RuntimeException('Redirect target is not allowed');
+                }
+            },
+        ];
+    }
+
     /**
      * Get list of trusted local domains (same-server instances)
      */
@@ -435,7 +449,7 @@ class SanitizeService
 
     private function isPrivateOrReservedIp(string $ip): bool
     {
-        return filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) === false;
+        return filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE | FILTER_FLAG_GLOBAL_RANGE) === false;
     }
 
     public function purify($html)

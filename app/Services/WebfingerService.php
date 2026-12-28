@@ -106,8 +106,19 @@ class WebfingerService
             return null;
         }
 
+        if (strpbrk($parsed['domain'], '/?#\\') !== false) {
+            return null;
+        }
+
+        $sanitizer = app(SanitizeService::class);
+        $baseUrl = $sanitizer->url('https://'.$parsed['domain'], true);
+
+        if (! $baseUrl) {
+            return null;
+        }
+
         $acctResource = 'acct:'.ltrim(preg_replace('/^acct:/', '', $resource), '@');
-        $webfingerUrl = "https://{$parsed['domain']}/.well-known/webfinger?resource=".urlencode($acctResource);
+        $webfingerUrl = $baseUrl.'/.well-known/webfinger?resource='.urlencode($acctResource);
 
         try {
             $response = Http::timeout(10)
@@ -115,6 +126,7 @@ class WebfingerService
                     'Accept' => 'application/jrd+json, application/json',
                     'User-Agent' => app('user_agent'),
                 ])
+                ->withOptions(['allow_redirects' => $sanitizer->safeRedirects()])
                 ->get($webfingerUrl);
 
             if ($response->successful()) {
