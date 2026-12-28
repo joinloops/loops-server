@@ -33,9 +33,10 @@ class AppleAuthController extends Controller
             return response()->json(['error' => 'Invalid token'], 401);
         }
 
-        $email = $request->email ?? $payload['email'] ?? null;
+        $appleId = $payload['sub'];
+        $email = $this->verifiedEmail($payload);
 
-        $user = User::where('apple_id', $request->user_id)->first();
+        $user = User::where('apple_id', $appleId)->first();
 
         abort_if($user && $user->status === 6, 403, 'Your account has been suspended');
 
@@ -44,9 +45,13 @@ class AppleAuthController extends Controller
 
             abort_if($user && $user->status === 6, 403, 'Your account has been suspended');
 
-            if ($user) {
-                $user->update(['apple_id' => $request->user_id]);
+            if ($user && ($user->apple_id || ! $user->email_verified_at)) {
+                return response()->json(['error' => 'An account with this email already exists. Please sign in with your username and password instead.'], 403);
             }
+        }
+
+        if ($user && $user->has_2fa) {
+            return response()->json(['error' => 'This account uses two-factor authentication. Please sign in with your username and password instead.'], 403);
         }
 
         abort_if($user && app(AccountDeletionService::class)->isLocked($user), 403, 'This account has been deleted');
@@ -61,12 +66,20 @@ class AppleAuthController extends Controller
             return response()->json(['error' => $denial['message']], 403);
         }
 
+        if ($user && ! $user->apple_id) {
+            $user->update(['apple_id' => $appleId]);
+        }
+
         if ($user && in_array($user->status, [7, 8])) {
             $this->onboardDeactivatedAccount($user);
         }
 
         if (! $user && AdminSetting::where('key', 'general.openRegistration')->whereRaw("JSON_EXTRACT(value, '$') = false")->exists()) {
             return response()->json(['error' => 'Registration is closed, please try again later'], 401);
+        }
+
+        if (! $user && ! $email) {
+            return response()->json(['error' => 'Your Apple ID did not share a verified email address'], 422);
         }
 
         do {
@@ -76,7 +89,7 @@ class AppleAuthController extends Controller
         if (! $user) {
             $user = User::create([
                 'username' => $username,
-                'apple_id' => $request->user_id,
+                'apple_id' => $appleId,
                 'email' => $email,
                 'name' => $this->formatName($request->full_name) ?? $username,
                 'password' => 'app_placeholder_'.Str::random(30),
@@ -97,6 +110,17 @@ class AppleAuthController extends Controller
             'token' => $user->createToken('Loops for iOS')->accessToken,
             'user' => $user,
         ]);
+    }
+
+    private function verifiedEmail(array $payload): ?string
+    {
+        $email = $payload['email'] ?? null;
+
+        if (! is_string($email) || $email === '') {
+            return null;
+        }
+
+        return filter_var($payload['email_verified'] ?? false, FILTER_VALIDATE_BOOLEAN) ? $email : null;
     }
 
     private function onboardDeactivatedAccount($user)
