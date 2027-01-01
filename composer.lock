@@ -5174,30 +5174,31 @@
         },
         {
             "name": "predis/predis",
-            "version": "v3.7.1",
+            "version": "v3.9.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/predis/predis.git",
-                "reference": "2496e6d91ba4e137b47a6b802dc7e088ebf31df4"
+                "reference": "96e4f89bcf20ddb516b124d77f7138b8e9a8e330"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/predis/predis/zipball/2496e6d91ba4e137b47a6b802dc7e088ebf31df4",
-                "reference": "2496e6d91ba4e137b47a6b802dc7e088ebf31df4",
+                "url": "https://api.github.com/repos/predis/predis/zipball/96e4f89bcf20ddb516b124d77f7138b8e9a8e330",
+                "reference": "96e4f89bcf20ddb516b124d77f7138b8e9a8e330",
                 "shasum": ""
             },
             "require": {
                 "php": "^7.2 || ^8.0",
-                "psr/http-message": "^1.0|^2.0"
+                "psr/http-message": "^1.1|^2.0"
             },
             "require-dev": {
                 "friendsofphp/php-cs-fixer": "^3.3",
                 "phpstan/phpstan": "^1.9",
                 "phpunit/phpcov": "^6.0 || ^8.0",
-                "phpunit/phpunit": "^8.0 || ~9.4.4"
+                "phpunit/phpunit": "^8.0 || ^9.6"
             },
             "suggest": {
-                "ext-relay": "Faster connection with in-memory caching (>=0.6.2)"
+                "ext-relay": "Faster connection with in-memory caching (>=0.6.2)",
+                "open-telemetry/api": "Export client metrics using OpenTelemetry (>=1.1, requires PHP >=8.1)"
             },
             "type": "library",
             "autoload": {
@@ -5225,7 +5226,7 @@
             ],
             "support": {
                 "issues": "https://github.com/predis/predis/issues",
-                "source": "https://github.com/predis/predis/tree/v3.7.1"
+                "source": "https://github.com/predis/predis/tree/v3.9.0"
             },
             "funding": [
                 {
@@ -5233,7 +5234,7 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-11-03T17:55:20+00:00"
+            "time": "2026-12-28T18:40:13+00:00"
         },
         {
             "name": "psr/cache",
